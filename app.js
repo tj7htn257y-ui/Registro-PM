@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.10';
+const VERSION='1.11';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -346,7 +346,7 @@ function summary(a){
   if(a.pe)L.push(`PE: ${a.pe}`);
   if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
   if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
-  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Nº ${o.number}`:'Sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(o.closingTime||o.closingNote)L.push(`   Encerramento: ${[o.closingTime,o.closingNote].filter(Boolean).join(' — ')}`)})}
+  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(o.closingTime||o.closingNote)L.push(`   Encerramento: ${[o.closingTime,o.closingNote].filter(Boolean).join(' — ')}`)})}
   if(a.notes)L.push(`Observações/ocorrências: ${a.notes}`);
   return L.join('\n');
 }
@@ -398,7 +398,7 @@ $('add-person').onclick=()=>$('people').appendChild(personBlock());
 $('add-vehicle').onclick=()=>$('vehicles').appendChild(vehicleBlock());
 function renderOccurrences(){
   const box=$('occurrences');
-  box.innerHTML=draftOccurrences.length?draftOccurrences.map((o,i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([o.address,o.coded?`Codificada: ${o.coded}`:'',o.closingTime?`Encerramento: ${o.closingTime}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(o.id)}">Abrir / editar</button><button type="button" class="danger small" data-occ-del="${esc(o.id)}">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência nesta atividade.</div>';
+  box.innerHTML=draftOccurrences.length?draftOccurrences.map((o,i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',o.closingTime||o.closingNote?`Encerramento: ${[o.closingTime,o.closingNote].filter(Boolean).join(' — ')}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(o.id)}">Abrir / editar</button><button type="button" class="danger small" data-occ-del="${esc(o.id)}">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência nesta atividade.</div>';
   box.querySelectorAll('[data-occ-open]').forEach(b=>b.onclick=()=>openOccurrence(draftOccurrences.find(o=>o.id===b.dataset.occOpen)));
   box.querySelectorAll('[data-occ-del]').forEach(b=>b.onclick=()=>deleteOccurrence(b.dataset.occDel));
 }
