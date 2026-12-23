@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.21';
+const VERSION='1.22';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -416,6 +416,9 @@ async function syncNow(){
 }
 $('sync-now').onclick=()=>syncNow();
 $('btn-sync-cloud').onclick=()=>syncNow();
+$('day-date').addEventListener('change',renderDaySummary);
+$('btn-day-pdf').onclick=()=>generateDayPdf($('day-date').value||today());
+$('btn-service-pdf').onclick=()=>generateDayPdf($('s-date').value||today());
 window.addEventListener('online',()=>{if(session&&!localMode)syncNow()});
 $('migrate-local').onclick=async()=>{
   if(!session||localMode)return;
@@ -463,6 +466,80 @@ async function copyText(text){
   try{await navigator.clipboard.writeText(text);toast('Resumo copiado.')}
   catch{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Resumo copiado.')}
 }
+
+// Resumo do dia: o serviço do dia fica vinculado a tudo que foi
+// preenchido na mesma data (abordados, veículos, fiscalização e
+// ocorrências), com contadores automáticos e PDF organizado pela
+// impressão do navegador. Nada é apagado nem alterado ao gerar.
+function dayData(date){
+  const records=sorted(load()).filter(a=>(a.date||'')===date);
+  const services=records.filter(a=>a.type!=='Fiscalização'&&a.type!=='Ocorrência');
+  const inspections=records.filter(a=>a.type==='Fiscalização');
+  const people=[],vehicles=[],occurrences=[];
+  records.forEach(a=>{
+    (a.people||[]).forEach(person=>people.push({person,source:a}));
+    (a.vehicles||[]).forEach(vehicle=>vehicles.push({vehicle,source:a}));
+    (a.occurrences||[]).forEach(occurrence=>occurrences.push({occurrence,source:a}));
+  });
+  const neighborhoods=[...new Set(records.map(a=>(a.neighborhoods||'').trim()).filter(Boolean))];
+  const pes=[...new Set(records.map(a=>(a.pe||'').trim()).filter(Boolean))];
+  return {date,records,services,inspections,people,vehicles,occurrences,neighborhoods,pes};
+}
+function renderDaySummary(){
+  const input=$('day-date');if(!input)return;
+  if(!input.value)input.value=today();
+  const d=dayData(input.value);
+  $('count-people').textContent=d.people.length;
+  $('count-vehicles').textContent=d.vehicles.length;
+  $('count-inspections').textContent=d.inspections.length;
+  $('count-occurrences').textContent=d.occurrences.length;
+  const svc=d.services.map(a=>`${a.type}${a.start?` ${a.start}`:''}${a.end?` às ${a.end}`:''}`).join(' · ');
+  $('day-summary-status').textContent=d.records.length
+    ?`${fmtDate(d.date)}${svc?` — ${svc}`:''}. Contadores atualizados automaticamente com tudo que foi preenchido neste dia.`
+    :`Nenhum registro em ${fmtDate(d.date)} ainda. Preencha o serviço, abordagens, fiscalização ou ocorrência deste dia e o resumo se monta sozinho.`;
+}
+function pdfTable(headers,rows,emptyText){
+  if(!rows.length)return `<div class="empty">${esc(emptyText)}</div>`;
+  return `<table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function generateDayPdf(date){
+  const d=dayData(date||today());
+  const serviceRows=d.services.map(a=>[
+    a.type||'Serviço',
+    [a.start,a.end].filter(Boolean).join(' às ')||'—',
+    a.city||'—',
+    a.place||'—',
+    a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:(a.vehicleMode||'—'))
+  ]);
+  const placeLines=[
+    ...d.services.filter(a=>a.place).map(a=>`Local do serviço (${a.type}): ${a.place}`),
+    ...d.pes.map(pe=>`Ponto de estacionamento (PE): ${pe}`),
+    ...d.neighborhoods.map(n=>`Bairros patrulhados: ${n.replace(/\n+/g,', ')}`),
+    ...d.inspections.filter(a=>a.place).map(a=>`Local de fiscalização: ${a.place}`)
+  ];
+  const peopleRows=d.people.map(({person:p,source:a},i)=>[String(i+1),p.name||'Sem nome',p.rg||'—',p.time||'—',p.place||a.place||'—',p.note||'—']);
+  const vehicleRows=d.vehicles.map(({vehicle:v,source:a},i)=>[String(i+1),v.plate||'Sem placa',v.model||'—',v.time||'—',v.place||a.place||'—',v.note||'—']);
+  const inspectionRows=d.inspections.map((a,i)=>[String(i+1),a.place||'—',String(a.vehicles?.length||0),String(a.people?.length||0),a.notes||'—']);
+  const occurrenceRows=d.occurrences.map(({occurrence:o},i)=>[String(i+1),o.number||'Sem número',o.coded||'—',o.address||'—',(o.contacts||'').replace(/\n+/g,'; ')||'—',closingText(o)||'—']);
+  const notes=d.records.filter(a=>(a.notes||'').trim()).map(a=>`${a.type}: ${a.notes.trim()}`);
+  $('print-report').innerHTML=`
+    <h1>Registro PM — Resumo do dia</h1>
+    <div class="meta">${esc(fmtDate(d.date))} · Pessoas abordadas: ${d.people.length} · Veículos abordados: ${d.vehicles.length} · Fiscalizações: ${d.inspections.length} · Ocorrências: ${d.occurrences.length}</div>
+    <div class="meta">Registro pessoal de serviço. Não é documento oficial da Polícia Militar.</div>
+    <h2>Serviço</h2>${pdfTable(['Tipo','Horário','Município','Local','Viatura / POP'],serviceRows,'Nenhum serviço registrado neste dia.')}
+    <h2>Locais, PE e bairros patrulhados</h2>${placeLines.length?`<table><tbody>${placeLines.map(l=>`<tr><td>${esc(l)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum local, PE ou bairro registrado neste dia.</div>'}
+    <h2>Pessoas abordadas (${d.people.length})</h2>${pdfTable(['#','Nome','Documento / RG','Horário','Local','Observação'],peopleRows,'Nenhuma pessoa abordada registrada neste dia.')}
+    <h2>Veículos abordados (${d.vehicles.length})</h2>${pdfTable(['#','Placa','Modelo / cor','Horário','Local','Observação'],vehicleRows,'Nenhum veículo abordado registrado neste dia.')}
+    <h2>Fiscalizações (${d.inspections.length})</h2>${pdfTable(['#','Local da fiscalização','Veículos','Abordados','Observações'],inspectionRows,'Nenhuma fiscalização registrada neste dia.')}
+    <h2>Ocorrências (${d.occurrences.length})</h2>${pdfTable(['#','Número ocorrência','Codificada','Endereço','Contatos','Encerramento'],occurrenceRows,'Nenhuma ocorrência registrada neste dia.')}
+    ${notes.length?`<h2>Observações</h2><table><tbody>${notes.map(n=>`<tr><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`:''}
+  `;
+  const oldTitle=document.title;
+  document.title=`Registro PM - Resumo ${fmtDate(d.date).replace(/\//g,'-')}`;
+  toast('Abrindo a impressão: toque em Compartilhar e Salvar em Arquivos para guardar o PDF.');
+  setTimeout(()=>{window.print();setTimeout(()=>{document.title=oldTitle},500)},60);
+}
+
 function card(a){
   return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
 }
@@ -473,6 +550,7 @@ function bindCards(root){
 }
 function sorted(a){return [...a].sort((x,y)=>`${y.date||''}${y.start||''}`.localeCompare(`${x.date||''}${x.start||''}`))}
 function renderRecent(){
+  renderDaySummary();
   const a=sorted(load()).slice(0,10);
   $('recent').innerHTML=a.length?a.map(card).join(''):'<div class="empty">Nenhuma atividade registrada ainda.<br>Toque em Nova atividade para começar.</div>';
   bindCards($('recent'));
@@ -816,7 +894,7 @@ async function handleAuthReturn(){
   };
 }
 async function init(){
-  $('s-date').value=today();$('i-date').value=today();paintServiceChoices();
+  $('s-date').value=today();$('i-date').value=today();$('day-date').value=today();paintServiceChoices();
   const authReturn=await handleAuthReturn();
   $('config-pending').classList.toggle('hidden',CONFIGURED);
   $('btn-local-mode').classList.toggle('hidden',CONFIGURED);

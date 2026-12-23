@@ -34,10 +34,26 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 .choice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}.choice button{margin:0;background:#1a365a;border:1px solid var(--border)}.choice button.selected{background:var(--accent);border-color:var(--accent)}
 .locbtn{margin-top:8px}.locstatus{color:var(--muted);font-size:14px;line-height:1.4;margin-top:6px;min-height:0}
 @media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.actions3{grid-template-columns:1fr}}
+.counters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.counter{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.counter b{display:block;font-size:30px;line-height:1.1}.counter span{color:var(--muted);font-size:14px}
+#print-report{display:none}
+@media print{
+  body{background:#fff;color:#000;font-size:13px}
+  header,main.wrap,nav,#toast{display:none!important}
+  #print-report{display:block;padding:8px}
+  #print-report h1{font-size:22px;margin:0 0 4px}
+  #print-report h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #999;padding-bottom:3px}
+  #print-report table{width:100%;border-collapse:collapse;margin:6px 0}
+  #print-report th,#print-report td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top;font-size:12.5px}
+  #print-report th{background:#eee}
+  #print-report .meta{color:#333;font-size:13px}
+  #print-report .empty{color:#555;text-align:left;padding:6px 0}
+}
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.21</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.22</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -58,6 +74,20 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <div class="notice" id="home-notice">Aplicativo pessoal de registro. Não é aplicativo oficial da Polícia Militar.</div>
 <div class="status" id="sync-status"></div>
 <button id="btn-sync-cloud" type="button">Sincronizar na nuvem</button>
+<div class="card" id="day-summary-card">
+<h2 style="margin-top:0">Resumo do dia</h2>
+<div class="notice">Tudo que você preencher no dia fica vinculado ao serviço: abordados, veículos, fiscalização e ocorrências entram neste resumo automaticamente.</div>
+<label>Data do resumo</label><input type="date" id="day-date">
+<div class="counters">
+<div class="counter"><b id="count-people">0</b><span>Pessoas abordadas</span></div>
+<div class="counter"><b id="count-vehicles">0</b><span>Veículos abordados</span></div>
+<div class="counter"><b id="count-inspections">0</b><span>Fiscalizações</span></div>
+<div class="counter"><b id="count-occurrences">0</b><span>Ocorrências</span></div>
+</div>
+<div class="status" id="day-summary-status"></div>
+<button class="ok" id="btn-day-pdf" type="button">Gerar PDF do dia</button>
+<div class="locstatus">Abre a tela de impressão do iPhone: toque em Compartilhar e depois em Salvar em Arquivos para guardar o PDF.</div>
+</div>
 <button id="btn-new">+ Nova atividade</button>
 <button class="secondary" id="btn-new-occurrence" type="button">+ Nova ocorrência</button>
 <h2>Ocorrências recentes</h2>
@@ -87,6 +117,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 </div>
 <div id="s-prefix-wrap"><label>Prefixo da viatura</label><input id="s-prefix" placeholder="Ex.: I-17123"></div>
 <button class="ok" id="save-service" type="button">Salvar serviço</button>
+<button class="secondary" id="btn-service-pdf" type="button">Gerar PDF do dia deste serviço</button>
 <button class="secondary hidden" id="service-open-activity" type="button">Abrir abordagens e demais dados</button>
 <button class="secondary" id="new-service" type="button">Limpar para novo serviço</button>
 <h2>Serviços recentes</h2>
@@ -159,9 +190,10 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.21. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.22. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
+<section id="print-report" aria-hidden="true"></section>
 <nav id="main-nav" class="hidden">
 <button data-view="home" class="active">Início</button>
 <button data-view="service">Serviço</button>
