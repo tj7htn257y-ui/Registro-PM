@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.24';
+const VERSION='1.25';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -572,7 +572,7 @@ function generateDayPdf(date){
 
 function card(a){
   const finished=isServiceType(a)&&isServiceFinished(a);
-  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',finished?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div>${isServiceType(a)?`<button class="ok small" data-detail="${esc(a.id)}" style="width:100%">Ver dados deste serviço</button>`:''}<div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
+  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',finished?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}</div>${isServiceType(a)?`<button class="ok small" data-detail="${esc(a.id)}" style="width:100%">Ver dados deste serviço</button>`:''}<div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
 }
 function renderHistoryDetail(id){
   const a=load().find(x=>x.id===id);const box=$('history-detail');if(!a||!box)return;
