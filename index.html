@@ -23,7 +23,7 @@ button{min-width:0;max-width:100%;border:0;border-radius:12px;padding:14px 16px;
 button.secondary{background:#1a365a}button:disabled{opacity:.55;cursor:wait}#btn-sync-cloud{background:var(--ok)}button.danger{background:var(--danger)}button.ok{background:var(--ok)}button.small{padding:10px 12px;font-size:15px;width:auto}
 .item{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)}
 .item b{font-size:18px}.meta{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px;white-space:pre-wrap}
-.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.actions3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px}.trash{font-size:20px;line-height:1;padding:10px 0}.actions3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
 nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:100%;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:6}
 nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent)}
 .hidden{display:none!important}.toast{position:fixed;left:14px;right:14px;bottom:88px;background:#123d24;border:1px solid #2e9e62;color:#fff;border-radius:12px;padding:13px;text-align:center;z-index:9}
@@ -35,7 +35,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.11</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.12</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -57,6 +57,9 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <div class="status" id="sync-status"></div>
 <button id="btn-sync-cloud" type="button">Sincronizar na nuvem</button>
 <button id="btn-new">+ Nova atividade</button>
+<button class="secondary" id="btn-new-occurrence" type="button">+ Nova ocorrência</button>
+<h2>Ocorrências recentes</h2>
+<div id="recent-occurrences"></div>
 <h2>Atividades recentes</h2>
 <div id="recent"></div>
 </section>
@@ -80,7 +83,6 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Ponto de estacionamento (PE)</label><input id="f-pe" placeholder="Local do PE">
 <h3>Pessoas abordadas</h3><div id="people"></div><button class="secondary" id="add-person">+ Adicionar pessoa abordada</button>
 <h3>Veículos abordados</h3><div id="vehicles"></div><button class="secondary" id="add-vehicle">+ Adicionar veículo abordado</button>
-<h3>Ocorrências</h3><div id="occurrences"></div><button class="secondary" id="add-occurrence" type="button">+ Nova ocorrência</button>
 <label>Observações / ocorrências</label><textarea id="f-notes"></textarea>
 <button class="ok" id="save">Salvar atividade</button>
 <button class="secondary" id="copy-current">Copiar resumo desta atividade</button>
@@ -95,10 +97,9 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Codificada</label><input id="o-coded" placeholder="Código ou natureza da ocorrência">
 <label>Endereço</label><input id="o-address" placeholder="Rua, número, bairro">
 <label>Contatos</label><textarea id="o-contacts" placeholder="Nome e telefone, um por linha"></textarea>
-<label>Encerramento (horário)</label><input type="time" id="o-closing-time">
-<label>Observação do encerramento</label><textarea id="o-closing-note" placeholder="Como foi encerrada, se precisar"></textarea>
+<label>Encerramento</label><input id="o-closing" placeholder="Ex.: 22:15 ou texto livre do encerramento">
 <button class="ok" id="save-occurrence" type="button">Salvar ocorrência</button>
-<button class="danger hidden" id="delete-occurrence" type="button">Excluir ocorrência</button>
+<button class="danger trash hidden" id="delete-occurrence" type="button" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button>
 <button class="secondary" id="cancel-occurrence" type="button">Voltar sem salvar</button>
 </section>
 
@@ -115,7 +116,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.11. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.12. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <nav id="main-nav" class="hidden">

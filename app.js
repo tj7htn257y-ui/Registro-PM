@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.11';
+const VERSION='1.12';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -24,6 +24,7 @@ let localMode=!CONFIGURED&&localStorage.getItem(LOCAL_MODE_KEY)==='1';
 let syncing=false;
 let draftOccurrences=[];
 let editingOccurrenceId='';
+let occurrenceActivityId='';
 
 function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function saveJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
@@ -38,6 +39,7 @@ function loadQueue(){if(!session)return[];const q=loadJson(queueKey(),[]);return
 function saveQueue(q){if(session)saveJson(queueKey(),q);updateAccountUi()}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.add('hidden'),3200)}
 function fmtDate(d){if(!d)return'';const p=String(d).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d}
+function closingText(o){return o?.closing||[o?.closingTime,o?.closingNote].filter(Boolean).join(' — ')}
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function setSyncStatus(msg){$('sync-status').textContent=msg||'';$('account-status').textContent=msg||''}
 function authMessage(msg,type=''){
@@ -346,7 +348,7 @@ function summary(a){
   if(a.pe)L.push(`PE: ${a.pe}`);
   if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
   if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
-  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(o.closingTime||o.closingNote)L.push(`   Encerramento: ${[o.closingTime,o.closingNote].filter(Boolean).join(' — ')}`)})}
+  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(closingText(o))L.push(`   Encerramento: ${closingText(o)}`)})}
   if(a.notes)L.push(`Observações/ocorrências: ${a.notes}`);
   return L.join('\n');
 }
@@ -367,6 +369,7 @@ function renderRecent(){
   const a=sorted(load()).slice(0,10);
   $('recent').innerHTML=a.length?a.map(card).join(''):'<div class="empty">Nenhuma atividade registrada ainda.<br>Toque em Nova atividade para começar.</div>';
   bindCards($('recent'));
+  renderOccurrences();
 }
 function renderHistory(){
   const q=($('search').value||'').toLowerCase().trim();
@@ -396,19 +399,34 @@ function vehicleBlock(v={}){
 }
 $('add-person').onclick=()=>$('people').appendChild(personBlock());
 $('add-vehicle').onclick=()=>$('vehicles').appendChild(vehicleBlock());
-function renderOccurrences(){
-  const box=$('occurrences');
-  box.innerHTML=draftOccurrences.length?draftOccurrences.map((o,i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',o.closingTime||o.closingNote?`Encerramento: ${[o.closingTime,o.closingNote].filter(Boolean).join(' — ')}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(o.id)}">Abrir / editar</button><button type="button" class="danger small" data-occ-del="${esc(o.id)}">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência nesta atividade.</div>';
-  box.querySelectorAll('[data-occ-open]').forEach(b=>b.onclick=()=>openOccurrence(draftOccurrences.find(o=>o.id===b.dataset.occOpen)));
-  box.querySelectorAll('[data-occ-del]').forEach(b=>b.onclick=()=>deleteOccurrence(b.dataset.occDel));
+function allOccurrences(){
+  const out=[];
+  sorted(load()).forEach(a=>(a.occurrences||[]).forEach(o=>out.push({activity:a,occurrence:o})));
+  return out;
 }
-function openOccurrence(o){
+function renderOccurrences(){
+  const box=$('recent-occurrences');if(!box)return;
+  const list=allOccurrences().slice(0,10);
+  box.innerHTML=list.length?list.map(({activity:a,occurrence:o},i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([fmtDate(a.date),a.type,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(a.id)}|${esc(o.id)}">Edt</button><button type="button" class="danger small trash" data-occ-del="${esc(a.id)}|${esc(o.id)}" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência registrada ainda.</div>';
+  box.querySelectorAll('[data-occ-open]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occOpen.split('|');const a=load().find(x=>x.id===aid);openOccurrence(a?.occurrences?.find(o=>o.id===oid),aid)});
+  box.querySelectorAll('[data-occ-del]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occDel.split('|');deleteOccurrence(oid,aid)});
+}
+async function persistActivity(a){
+  a.updatedAt=new Date().toISOString();
+  const all=load();const i=all.findIndex(x=>x.id===a.id||(a.cloudId&&x.cloudId===a.cloudId));
+  if(session&&!localMode&&!isUuid(a.cloudId))a.cloudId=uuid();
+  if(i>=0)all[i]=a;else all.push(a);
+  saveAll(all);
+  if(session&&!localMode){enqueue({type:'upsert',activity:a});return syncNow()}
+  return true;
+}
+function openOccurrence(o,activityId=''){
   o=o||{id:'',number:'',address:'',contacts:'',coded:'',closingTime:'',closingNote:''};
-  editingOccurrenceId=o.id||'';
+  editingOccurrenceId=o.id||'';occurrenceActivityId=activityId||'';
   $('occurrence-title').textContent=o.id?'Editar ocorrência':'Nova ocorrência';
   $('o-id').value=o.id||'';$('o-number').value=o.number||'';$('o-address').value=o.address||'';
   $('o-contacts').value=o.contacts||'';$('o-coded').value=o.coded||'';
-  $('o-closing-time').value=o.closingTime||'';$('o-closing-note').value=o.closingNote||'';
+  $('o-closing').value=closingText(o);
   $('delete-occurrence').classList.toggle('hidden',!o.id);
   show('occurrence');
 }
@@ -417,26 +435,41 @@ function collectOccurrence(){
     id:$('o-id').value||uid(),
     number:$('o-number').value.trim(),address:$('o-address').value.trim(),
     contacts:$('o-contacts').value.trim(),coded:$('o-coded').value.trim(),
-    closingTime:$('o-closing-time').value,closingNote:$('o-closing-note').value.trim()
+    closing:$('o-closing').value.trim(),closingTime:'',closingNote:''
   };
 }
-function deleteOccurrence(id){
-  const o=draftOccurrences.find(x=>x.id===id);
-  if(!o)return;
+async function deleteOccurrence(id,activityId){
+  const all=load();const a=all.find(x=>x.id===(activityId||occurrenceActivityId));
+  const o=a?.occurrences?.find(x=>x.id===id);
+  if(!a||!o)return;
   if(!confirm(`Excluir a ocorrência${o.number?` Nº ${o.number}`:''}? Não dá para desfazer.`))return;
-  draftOccurrences=draftOccurrences.filter(x=>x.id!==id);
-  renderOccurrences();show('form');toast('Ocorrência excluída. Salve a atividade para gravar.');
+  a.occurrences=(a.occurrences||[]).filter(x=>x.id!==id);
+  if(a.type==='Ocorrência'&&!a.occurrences.length){
+    saveAll(all.filter(x=>x.id!==a.id));
+    if(session&&!localMode&&isUuid(a.cloudId)){enqueue({type:'delete',cloudId:a.cloudId});await syncNow()}
+  }else{
+    await persistActivity(a);
+  }
+  show('home');toast('Ocorrência excluída.');
 }
-$('add-occurrence').onclick=()=>openOccurrence();
-$('cancel-occurrence').onclick=()=>show('form');
-$('save-occurrence').onclick=()=>{
+$('btn-new-occurrence').onclick=()=>{const target=sorted(load()).find(a=>a.date===today()&&a.type!=='Ocorrência');openOccurrence(null,target?.id||'')};
+$('cancel-occurrence').onclick=()=>show('home');
+$('save-occurrence').onclick=async()=>{
   const o=collectOccurrence();
-  if(![o.number,o.address,o.contacts,o.coded,o.closingTime,o.closingNote].some(Boolean)){toast('Preencha pelo menos um campo da ocorrência.');return}
-  const i=draftOccurrences.findIndex(x=>x.id===o.id);
-  if(i>=0)draftOccurrences[i]=o;else draftOccurrences.push(o);
-  renderOccurrences();show('form');toast('Ocorrência adicionada. Salve a atividade para gravar e sincronizar.');
+  if(![o.number,o.address,o.contacts,o.coded,o.closing].some(Boolean)){toast('Preencha pelo menos um campo da ocorrência.');return}
+  const all=load();
+  let a=all.find(x=>x.id===occurrenceActivityId);
+  if(!a){
+    a={id:uid(),cloudId:'',type:'Ocorrência',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],occurrences:[],notes:''};
+  }
+  a.occurrences=a.occurrences||[];
+  const i=a.occurrences.findIndex(x=>x.id===o.id);
+  if(i>=0)a.occurrences[i]=o;else a.occurrences.push(o);
+  const ok=await persistActivity(a);
+  show('home');
+  toast(session&&!localMode?(ok?'Ocorrência salva e sincronizada.':'Ocorrência salva neste aparelho e aguardando sincronização.'):'Ocorrência salva neste aparelho, sem sincronização.');
 };
-$('delete-occurrence').onclick=()=>deleteOccurrence(editingOccurrenceId);
+$('delete-occurrence').onclick=()=>deleteOccurrence(editingOccurrenceId,occurrenceActivityId);
 function openForm(a){
   a=a||{id:'',cloudId:'',type:'Atividade delegada',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],occurrences:[],notes:''};
   $('form-title').textContent=a.id?'Editar atividade':'Nova atividade';
@@ -445,8 +478,7 @@ function openForm(a){
   $('f-city').value=a.city||'';$('f-place').value=a.place||'';$('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';
   $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
   $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
-  draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closingTime:o.closingTime||'',closingNote:o.closingNote||''}));
-  renderOccurrences();
+  draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closing:closingText(o),closingTime:'',closingNote:''}));
   $('delete-current').classList.toggle('hidden',!a.id);
   show('form');
 }
