@@ -675,7 +675,7 @@ function openForm(a){
   draftServiceBase={type:a.type||'Atividade',start:a.start||'',end:a.end||'',city:a.city||'',place:a.place||'',vehicleMode:a.vehicleMode||'',vehiclePrefix:a.vehiclePrefix||''};
   $('form-service-info').textContent=a.id&&draftServiceBase.type?`Serviço: ${draftServiceBase.type}${draftServiceBase.city?` · ${draftServiceBase.city}`:''}${draftServiceBase.place?` · ${draftServiceBase.place}`:''}. Para alterar tipo, município, local, horários ou viatura/POP, use a aba Serviço.`:'Tipo de serviço, município, local, horários e viatura/POP ficam na aba Serviço.';
   $('f-date').value=a.date||today();
-  $('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';
+  $('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';$('location-pe-status').textContent='';
   $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
   $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
   draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closing:closingText(o),closingTime:'',closingNote:''}));
@@ -697,6 +697,7 @@ function collect(){
 $('btn-new').onclick=()=>openForm();
 $('btn-location-service').onclick=()=>useMyLocation({inputId:'s-place',buttonId:'btn-location-service',statusId:'location-service-status',cityInputId:'s-city'});
 $('btn-location-occurrence').onclick=()=>useMyLocation({inputId:'o-address',buttonId:'btn-location-occurrence',statusId:'location-occurrence-status'});
+$('btn-location-pe').onclick=()=>useMyLocation({inputId:'f-pe',buttonId:'btn-location-pe',statusId:'location-pe-status'});
 $('cancel').onclick=()=>show('home');
 $('save').onclick=async()=>{
   const a=collect();
