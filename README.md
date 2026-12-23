@@ -6,7 +6,7 @@ Este é um registro pessoal. Não é aplicativo oficial da Polícia Militar e n�
 
 ## Versão
 
-v1.2 — quadros ajustados no celular (hora início/fim sem sobreposição, cabeçalho e campos contidos nas margens); preparada para login e sincronização com Supabase.
+v1.7 — Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
 
 ## Como funciona
 
@@ -18,19 +18,11 @@ v1.2 — quadros ajustados no celular (hora início/fim sem sobreposição, cabe
 - Backup em JSON continua disponível.
 - Exclusão completa da conta ainda é pendência: sair da conta não apaga registros da nuvem.
 
-Enquanto `supabase-config.js` estiver com os placeholders, o aplicativo mostra **configuração do Supabase pendente** e permite somente o modo local temporário, claramente sem sincronização.
+## Supabase ligado
 
-## Ligar o Supabase
+O Registro PM usa o mesmo projeto Supabase do DS Fashion (limite de projetos gratuitos), com tabela própria `registro_pm_atividades`, RLS ativado e policies somente para o dono do registro (`auth.uid() = user_id`). Os dados dos dois aplicativos não se misturam. `supabase-config.js` já está preenchido com a Project URL e a chave publishable pública. Nunca colocar senha do Supabase nem chave secret/`service_role` neste aplicativo.
 
-1. Crie um projeto Supabase **novo e separado**, só para o Registro PM. Não reutilize o projeto do Meu Controle Financeiro.
-2. No projeto novo, abra **SQL Editor**, cole todo o conteúdo de `supabase.sql` e execute.
-3. Abra **Settings → API** e copie somente estes dois valores públicos:
-   - **Project URL**
-   - **anon public key**
-4. Envie somente esses dois valores para preencher `supabase-config.js` e publicar.
-5. Nunca envie senha do Supabase nem a chave `service_role`. A chave `service_role` nunca deve entrar neste aplicativo.
-
-Depois de preencher a configuração e publicar, crie a conta no aplicativo, confirme pelo e-mail se o Supabase pedir, entre e teste salvar uma atividade. Se já houver registros locais, use o botão de enviar registros deste aparelho para a conta.
+Para usar: crie a conta no aplicativo, confirme pelo e-mail se o Supabase pedir, entre e teste salvar uma atividade. Se já houver registros locais, use o botão de enviar registros deste aparelho para a conta.
 
 ## Publicação
 

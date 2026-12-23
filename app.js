@@ -89,11 +89,13 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 
 async function api(path,options={},useSession=true){
   if(!CONFIGURED)throw new Error('Configuração do Supabase pendente.');
+  // Chave publishable nova (sb_publishable_) não é JWT: vai só no header
+  // apikey. Authorization Bearer somente com o access_token da sessão.
   const headers={
     apikey:SUPABASE_ANON_KEY,
-    Authorization:`Bearer ${useSession&&session?.access_token?session.access_token:SUPABASE_ANON_KEY}`,
     ...(options.headers||{})
   };
+  if(useSession&&session?.access_token)headers.Authorization=`Bearer ${session.access_token}`;
   if(options.body!==undefined)headers['Content-Type']='application/json';
   let response;
   try{
