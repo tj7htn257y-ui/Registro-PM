@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<title>Registro PM</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg">
+<style>
+:root{--bg:#081426;--card:#10243f;--card2:#0d1d33;--text:#f2f6fc;--muted:#a9bdd4;--accent:#2f7de1;--accent2:#1b5fb8;--danger:#d9534f;--ok:#2e9e62;--border:#24466e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px}
+header{position:sticky;top:0;background:#0b1f3a;padding:14px 16px 10px;border-bottom:1px solid var(--border);z-index:5}
+h1{margin:0;font-size:24px}h2{font-size:20px;margin:18px 0 10px}h3{font-size:17px;margin:14px 0 8px}
+.sub{color:var(--muted);font-size:14px;margin-top:3px}.wrap{max-width:760px;margin:0 auto;padding:14px 14px 96px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0}
+.notice{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:15px;line-height:1.45}
+label{display:block;margin:12px 0 6px;color:var(--muted);font-size:15px}
+input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--border);background:#081426;color:var(--text);font-size:17px}
+textarea{min-height:88px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:650;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin:8px 0}
+button.secondary{background:#1a365a}button.danger{background:var(--danger)}button.ok{background:var(--ok)}button.small{padding:10px 12px;font-size:15px;width:auto}
+.item{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)}
+.item b{font-size:18px}.meta{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px;white-space:pre-wrap}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:6}
+nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent)}
+.hidden{display:none!important}.toast{position:fixed;left:14px;right:14px;bottom:88px;background:#123d24;border:1px solid #2e9e62;color:#fff;border-radius:12px;padding:13px;text-align:center;z-index:9}
+.authmsg{border-radius:12px;padding:12px;margin:12px 0;line-height:1.45;background:#132c4d;border:1px solid var(--border)}
+.authmsg.error{background:#3d1717;border-color:#8a3434}.authmsg.ok{background:#123d24;border-color:#2e9e62}
+.status{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.45}.warn{border-color:#8a6d2f;background:#33290f;color:#f3dfae}
+.empty{color:var(--muted);text-align:center;padding:24px 10px;line-height:1.5}
+@media(max-width:520px){.row{grid-template-columns:1fr 1fr}.actions3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.1</div></header>
+<main class="wrap">
+<section id="view-auth" class="hidden">
+<h2>Entrar</h2>
+<div class="notice">Aplicativo pessoal de registro, com login para sincronizar os registros na sua conta. Não é aplicativo oficial da Polícia Militar.</div>
+<div id="config-pending" class="authmsg warn hidden"><b>Configuração do Supabase pendente.</b><br>Este aplicativo ainda não foi ligado ao projeto Supabase do Registro PM, então login e sincronização não estão ativos. Você pode usar o modo local temporário neste aparelho, sem sincronização.</div>
+<div id="auth-message" class="authmsg hidden" role="status"></div>
+<form id="auth-form">
+<label>E-mail</label><input id="auth-email" type="email" autocomplete="email" inputmode="email" required placeholder="Seu e-mail">
+<label>Senha</label><input id="auth-password" type="password" autocomplete="current-password" required placeholder="Sua senha">
+<button class="ok" id="btn-login" type="submit">Entrar na minha conta</button>
+<button class="secondary" id="btn-signup" type="button">Criar conta</button>
+</form>
+<button class="secondary hidden" id="btn-local-mode" type="button">Usar modo local temporário</button>
+<div class="notice">Sem entrar na conta, os registros da nuvem não aparecem. Dados de pessoas abordadas ficam somente na conta do usuário, protegidos pelas regras de acesso do Supabase.</div>
+</section>
+
+<section id="view-home" class="hidden">
+<div class="notice" id="home-notice">Aplicativo pessoal de registro. Não é aplicativo oficial da Polícia Militar.</div>
+<div class="status" id="sync-status"></div>
+<button id="btn-new">+ Nova atividade</button>
+<h2>Atividades recentes</h2>
+<div id="recent"></div>
+</section>
+
+<section id="view-history" class="hidden">
+<h2>Histórico</h2>
+<label>Buscar</label><input id="search" placeholder="Texto, data, tipo ou município">
+<div id="history"></div>
+</section>
+
+<section id="view-form" class="hidden">
+<h2 id="form-title">Nova atividade</h2>
+<input type="hidden" id="f-id"><input type="hidden" id="f-cloud-id">
+<label>Tipo de atividade</label>
+<select id="f-type"><option>Atividade delegada</option><option>DGEM</option><option>Serviço</option><option>Outro</option></select>
+<label>Data</label><input type="date" id="f-date">
+<div class="row"><div><label>Hora início</label><input type="time" id="f-start"></div><div><label>Hora fim</label><input type="time" id="f-end"></div></div>
+<label>Município</label><input id="f-city" placeholder="Município">
+<label>Local</label><input id="f-place" placeholder="Local da atividade">
+<label>Bairros patrulhados</label><textarea id="f-neighborhoods" placeholder="Um por linha ou separados por vírgula"></textarea>
+<label>Ponto de estacionamento (PE)</label><input id="f-pe" placeholder="Local do PE">
+<h3>Pessoas abordadas</h3><div id="people"></div><button class="secondary" id="add-person">+ Adicionar pessoa abordada</button>
+<h3>Veículos abordados</h3><div id="vehicles"></div><button class="secondary" id="add-vehicle">+ Adicionar veículo abordado</button>
+<label>Observações / ocorrências</label><textarea id="f-notes"></textarea>
+<button class="ok" id="save">Salvar atividade</button>
+<button class="secondary" id="copy-current">Copiar resumo desta atividade</button>
+<button class="danger hidden" id="delete-current">Excluir atividade</button>
+<button class="secondary" id="cancel">Voltar</button>
+</section>
+
+<section id="view-backup" class="hidden">
+<h2>Conta e sincronização</h2>
+<div class="notice" id="account-notice">Conta não conectada.</div>
+<div class="status" id="account-status"></div>
+<button id="sync-now">Sincronizar agora</button>
+<button class="secondary hidden" id="migrate-local">Enviar registros deste aparelho para minha conta</button>
+<button class="secondary" id="logout">Sair da conta</button>
+<h2>Backup</h2>
+<div class="notice">Mesmo com sincronização, exporte um backup de vez em quando e guarde em local seguro. No modo local temporário não há sincronização: se apagar os dados do navegador ou trocar de aparelho, os registros locais somem.</div>
+<button id="export">Exportar backup (JSON)</button>
+<label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
+<button class="secondary" id="import">Importar backup selecionado</button>
+<h2>Sobre</h2>
+<div class="notice">Registro PM v1.1. Registro pessoal com login e sincronização na conta do usuário quando o Supabase estiver configurado. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+</section>
+</main>
+<nav id="main-nav" class="hidden">
+<button data-view="home" class="active">Início</button>
+<button data-view="history">Histórico</button>
+<button data-view="backup">Backup</button>
+</nav>
+<div id="toast" class="toast hidden"></div>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,470 @@
+'use strict';
+
+const VERSION='1.1';
+const LOCAL_KEY='registro-pm-v1-atividades';
+const SESSION_KEY='registro-pm-v1-sessao';
+const LOCAL_MODE_KEY='registro-pm-v1-modo-local-temporario';
+const CONFIG=window.REGISTRO_PM_SUPABASE||{};
+const SUPABASE_URL=String(CONFIG.url||'').replace(/\/+$/,'');
+const SUPABASE_ANON_KEY=String(CONFIG.anonKey||'');
+const CONFIGURED=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL)
+  && SUPABASE_ANON_KEY.length>30
+  && SUPABASE_URL!=='SUPABASE_URL'
+  && SUPABASE_ANON_KEY!=='SUPABASE_ANON_KEY';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==='x'?r:(r&0x3|0x8);return v.toString(16)});
+const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(s||''));
+
+let session=loadJson(SESSION_KEY,null);
+let localMode=!CONFIGURED&&localStorage.getItem(LOCAL_MODE_KEY)==='1';
+let syncing=false;
+
+function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
+function saveJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function userId(){return session?.user?.id||''}
+function accountKey(){return `registro-pm-v1-atividades-conta-${userId()}`}
+function queueKey(){return `registro-pm-v1-fila-conta-${userId()}`}
+function currentKey(){return session&&!localMode?accountKey():LOCAL_KEY}
+function load(){const a=loadJson(currentKey(),[]);return Array.isArray(a)?a:[]}
+function loadLocal(){const a=loadJson(LOCAL_KEY,[]);return Array.isArray(a)?a:[]}
+function saveAll(a){saveJson(currentKey(),a);updateAccountUi()}
+function loadQueue(){if(!session)return[];const q=loadJson(queueKey(),[]);return Array.isArray(q)?q:[]}
+function saveQueue(q){if(session)saveJson(queueKey(),q);updateAccountUi()}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.add('hidden'),3200)}
+function fmtDate(d){if(!d)return'';const p=String(d).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d}
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function setSyncStatus(msg){$('sync-status').textContent=msg||'';$('account-status').textContent=msg||''}
+function authMessage(msg,type=''){
+  const box=$('auth-message');box.textContent=msg||'';box.className=`authmsg ${type}`.trim();box.classList.toggle('hidden',!msg);
+}
+function updateHeader(){
+  $('header-sub').textContent=localMode
+    ?`Registro pessoal de serviço · v${VERSION} · modo local temporário, sem sincronização`
+    :session
+      ?`Registro pessoal de serviço · v${VERSION} · conta conectada`
+      :`Registro pessoal de serviço · v${VERSION} · entre na sua conta`;
+}
+function updateAccountUi(){
+  updateHeader();
+  const pending=loadQueue().length;
+  const localCount=loadLocal().length;
+  if(localMode){
+    $('home-notice').textContent='Modo local temporário: configuração do Supabase pendente e sem sincronização. Os registros ficam somente neste aparelho. Não é aplicativo oficial da Polícia Militar.';
+    $('account-notice').textContent='Modo local temporário, sem login e sem sincronização. Quando o Supabase for configurado, você poderá entrar na conta e enviar estes registros para ela.';
+    $('sync-now').classList.add('hidden');
+    $('migrate-local').classList.add('hidden');
+    $('logout').textContent='Sair do modo local temporário';
+    if(!syncing)setSyncStatus('Sem sincronização neste modo.');
+  }else if(session){
+    $('home-notice').textContent='Aplicativo pessoal de registro. Os registros sincronizam somente com a sua conta. Não é aplicativo oficial da Polícia Militar.';
+    $('account-notice').textContent=`Conta conectada: ${session.user?.email||'usuário'}. Registros de pessoas abordadas ficam somente nesta conta.`;
+    $('sync-now').classList.remove('hidden');
+    $('migrate-local').classList.toggle('hidden',localCount===0);
+    $('migrate-local').textContent=`Enviar registros deste aparelho para minha conta (${localCount})`;
+    $('logout').textContent='Sair da conta';
+    const status=$('sync-status').textContent||'';
+    if(!syncing&&pending&&!status.startsWith('Falha na sincronização'))setSyncStatus(`${pending} alteração(ões) aguardando sincronização.`);
+  }else{
+    $('account-notice').textContent='Conta não conectada.';
+    $('sync-now').classList.add('hidden');
+    $('migrate-local').classList.add('hidden');
+    $('logout').textContent='Sair da conta';
+  }
+}
+function show(view){
+  const allowed=localMode||session;
+  if(!allowed)view='auth';
+  ['auth','home','history','form','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
+  $('main-nav').classList.toggle('hidden',!allowed);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  if(view==='home')renderRecent();
+  if(view==='history')renderHistory();
+  updateAccountUi();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
+
+async function api(path,options={},useSession=true){
+  if(!CONFIGURED)throw new Error('Configuração do Supabase pendente.');
+  const headers={
+    apikey:SUPABASE_ANON_KEY,
+    Authorization:`Bearer ${useSession&&session?.access_token?session.access_token:SUPABASE_ANON_KEY}`,
+    ...(options.headers||{})
+  };
+  if(options.body!==undefined)headers['Content-Type']='application/json';
+  let response;
+  try{
+    response=await fetch(`${SUPABASE_URL}${path}`,{...options,headers});
+  }catch{
+    throw new Error('Sem conexão com o Supabase. Verifique a internet e tente de novo.');
+  }
+  const text=await response.text();
+  let data=null;
+  if(text){try{data=JSON.parse(text)}catch{data=text}}
+  if(!response.ok){
+    const raw=typeof data==='object'?(data.msg||data.message||data.error_description||data.error||data.details):data;
+    const err=new Error(translateAuthError(raw,response.status));
+    err.status=response.status;err.raw=raw;
+    throw err;
+  }
+  return data;
+}
+function translateAuthError(raw,status){
+  const msg=String(raw||'').toLowerCase();
+  if(msg.includes('invalid login credentials'))return 'E-mail ou senha incorretos. Se acabou de criar a conta, confirme o cadastro pelo e-mail antes de entrar.';
+  if(msg.includes('email not confirmed'))return 'Sua conta ainda não foi confirmada. Abra o e-mail de confirmação e depois toque em Entrar na minha conta.';
+  if(msg.includes('user already registered')||msg.includes('already registered')||msg.includes('already exists'))return 'Este e-mail já tem conta. Toque em Entrar na minha conta com sua senha.';
+  if(msg.includes('password')&&(msg.includes('weak')||msg.includes('short')||msg.includes('least')))return 'Senha muito fraca ou curta. Use uma senha mais forte.';
+  if(msg.includes('invalid email')||msg.includes('unable to validate email'))return 'E-mail inválido. Confira o endereço digitado.';
+  if(status===429||msg.includes('rate limit')||msg.includes('too many'))return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
+  if(status===401||status===403)return 'Sessão expirada ou sem permissão. Saia e entre novamente na sua conta.';
+  return raw?`Não foi possível concluir: ${raw}`:'Não foi possível concluir. Tente novamente.';
+}
+function storeSession(data){
+  if(!data?.access_token||!data?.user?.id)return false;
+  session={
+    access_token:data.access_token,
+    refresh_token:data.refresh_token||'',
+    expires_at:data.expires_at||Math.floor(Date.now()/1000)+(data.expires_in||3600),
+    user:{id:data.user.id,email:data.user.email||''}
+  };
+  saveJson(SESSION_KEY,session);
+  localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
+  return true;
+}
+async function refreshSessionIfNeeded(){
+  if(!session)return false;
+  const expiresAt=Number(session.expires_at||0);
+  if(expiresAt>Date.now()/1000+60)return true;
+  if(!session.refresh_token)throw new Error('Sessão expirada. Saia e entre novamente na sua conta.');
+  const data=await api('/auth/v1/token?grant_type=refresh_token',{
+    method:'POST',body:JSON.stringify({refresh_token:session.refresh_token})
+  },false);
+  if(!storeSession(data))throw new Error('Sessão expirada. Saia e entre novamente na sua conta.');
+  return true;
+}
+async function login(email,password){
+  const data=await api('/auth/v1/token?grant_type=password',{
+    method:'POST',body:JSON.stringify({email,password})
+  },false);
+  if(!storeSession(data))throw new Error('Não foi possível iniciar a sessão. Tente novamente.');
+}
+async function signup(email,password){
+  const data=await api('/auth/v1/signup',{
+    method:'POST',body:JSON.stringify({email,password})
+  },false);
+  if(data?.access_token&&storeSession(data))return 'active';
+  const identities=data?.user?.identities;
+  if(Array.isArray(identities)&&identities.length===0)return 'exists';
+  return 'pending';
+}
+function setAuthBusy(busy){
+  $('btn-login').disabled=busy;$('btn-signup').disabled=busy;$('btn-local-mode').disabled=busy;
+}
+$('auth-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!CONFIGURED){authMessage('Configuração do Supabase pendente. Login e sincronização ainda não estão ativos; use o modo local temporário se precisar registrar agora.','error');return}
+  const email=$('auth-email').value.trim(),password=$('auth-password').value;
+  setAuthBusy(true);authMessage('Entrando na sua conta...');
+  try{
+    await login(email,password);
+    $('auth-password').value='';authMessage('');
+    show('home');toast('Conta conectada.');
+    await syncNow();
+  }catch(err){authMessage(err.message,'error')}
+  finally{setAuthBusy(false)}
+});
+$('btn-signup').onclick=async()=>{
+  if(!CONFIGURED){authMessage('Configuração do Supabase pendente. Ainda não dá para criar conta; use o modo local temporário se precisar registrar agora.','error');return}
+  const email=$('auth-email').value.trim(),password=$('auth-password').value;
+  if(!email||!password){authMessage('Preencha e-mail e senha para criar a conta.','error');return}
+  setAuthBusy(true);authMessage('Criando sua conta...');
+  try{
+    const result=await signup(email,password);
+    $('auth-password').value='';
+    if(result==='active'){
+      authMessage('');show('home');toast('Conta criada e conectada.');await syncNow();
+    }else if(result==='exists'){
+      authMessage('Este e-mail já tem conta. Toque em Entrar na minha conta com sua senha.','error');
+    }else{
+      authMessage('Cadastro iniciado, mas a conta ainda não está ativa. Abra o e-mail de confirmação, confirme o cadastro e depois toque em Entrar na minha conta. Se não chegar, olhe spam/lixo eletrônico.','ok');
+    }
+  }catch(err){authMessage(err.message,'error')}
+  finally{setAuthBusy(false)}
+};
+$('btn-local-mode').onclick=()=>{
+  localMode=true;localStorage.setItem(LOCAL_MODE_KEY,'1');authMessage('');show('home');
+  toast('Modo local temporário, sem sincronização.');
+};
+$('logout').onclick=async()=>{
+  if(localMode){
+    localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);show('auth');return;
+  }
+  const oldSession=session;
+  session=null;localStorage.removeItem(SESSION_KEY);
+  show('auth');authMessage('Você saiu da conta. Os registros da nuvem não aparecem sem entrar novamente.','ok');
+  if(CONFIGURED&&oldSession?.access_token){
+    try{
+      await fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${oldSession.access_token}`}});
+    }catch{}
+  }
+};
+
+function enqueue(op){
+  if(!session||localMode)return;
+  let q=loadQueue();
+  if(op.type==='upsert')q=q.filter(x=>!(x.type==='upsert'&&x.activity?.cloudId===op.activity.cloudId));
+  if(op.type==='delete')q=q.filter(x=>!(x.type==='upsert'&&x.activity?.cloudId===op.cloudId));
+  q.push(op);saveQueue(q);
+}
+async function flushQueue(){
+  let q=loadQueue();
+  while(q.length){
+    const op=q[0];
+    if(op.type==='upsert'){
+      const a=op.activity;
+      await api('/rest/v1/registro_pm_atividades?on_conflict=id',{
+        method:'POST',
+        headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+        body:JSON.stringify({id:a.cloudId,user_id:userId(),dados:a,updated_at:a.updatedAt||new Date().toISOString()})
+      });
+    }else if(op.type==='delete'&&isUuid(op.cloudId)){
+      await api(`/rest/v1/registro_pm_atividades?id=eq.${encodeURIComponent(op.cloudId)}`,{
+        method:'DELETE',headers:{Prefer:'return=minimal'}
+      });
+    }
+    q=q.slice(1);saveQueue(q);
+  }
+}
+function mergeCloudRows(rows){
+  const local=load();
+  const byCloud=new Map(local.filter(a=>a.cloudId).map(a=>[a.cloudId,a]));
+  const byId=new Map(local.map(a=>[a.id,a]));
+  const merged=[];
+  const seen=new Set();
+  for(const row of rows||[]){
+    const cloud=row.dados&&typeof row.dados==='object'?{...row.dados}:{};
+    cloud.cloudId=row.id;
+    if(!cloud.id)cloud.id=row.id;
+    cloud.updatedAt=cloud.updatedAt||row.updated_at||'';
+    const existing=byCloud.get(row.id)||byId.get(cloud.id);
+    const chosen=existing&&String(existing.updatedAt||'')>String(cloud.updatedAt||'')?existing:cloud;
+    merged.push(chosen);seen.add(chosen.id);if(chosen.cloudId)seen.add(chosen.cloudId);
+  }
+  // Mantém registros locais ainda não enviados; eles só sobem pelo botão de migração
+  // ou quando forem salvos/editados já dentro da conta.
+  for(const a of local){
+    if(!seen.has(a.id)&&!(a.cloudId&&seen.has(a.cloudId)))merged.push(a);
+  }
+  saveAll(merged);
+}
+async function syncNow(){
+  if(localMode){setSyncStatus('Sem sincronização neste modo.');return false}
+  if(!CONFIGURED||!session)return false;
+  if(syncing)return false;
+  syncing=true;setSyncStatus('Sincronizando...');
+  try{
+    await refreshSessionIfNeeded();
+    await flushQueue();
+    const rows=await api('/rest/v1/registro_pm_atividades?select=id,dados,updated_at&order=updated_at.desc',{method:'GET'});
+    mergeCloudRows(rows);
+    setSyncStatus('Sincronização concluída');
+    renderRecent();renderHistory();updateAccountUi();
+    return true;
+  }catch(err){
+    const pending=loadQueue().length;
+    setSyncStatus(`Falha na sincronização: ${err.message}${pending?` ${pending} alteração(ões) continuam aguardando neste aparelho.`:''}`);
+    return false;
+  }finally{syncing=false;updateAccountUi()}
+}
+$('sync-now').onclick=()=>syncNow();
+window.addEventListener('online',()=>{if(session&&!localMode)syncNow()});
+$('migrate-local').onclick=async()=>{
+  if(!session||localMode)return;
+  const locals=loadLocal();
+  if(!locals.length){toast('Não há registros locais para enviar.');return}
+  if(!confirm(`Enviar ${locals.length} registro(s) deste aparelho para sua conta? Registros já enviados não serão duplicados.`))return;
+  const account=load();
+  const byId=new Map(account.map(a=>[a.id,a]));
+  const byCloud=new Map(account.filter(a=>a.cloudId).map(a=>[a.cloudId,a]));
+  const updatedLocals=[];
+  for(const original of locals){
+    const a={...original};
+    const existing=byId.get(a.id)||(a.cloudId?byCloud.get(a.cloudId):null);
+    if(existing?.cloudId)a.cloudId=existing.cloudId;
+    if(!isUuid(a.cloudId))a.cloudId=uuid();
+    a.updatedAt=a.updatedAt||new Date().toISOString();
+    updatedLocals.push(a);
+    const i=account.findIndex(x=>x.id===a.id||x.cloudId===a.cloudId);
+    if(i>=0)account[i]=a;else account.push(a);
+    enqueue({type:'upsert',activity:a});
+  }
+  saveJson(LOCAL_KEY,updatedLocals);
+  saveAll(account);
+  const ok=await syncNow();
+  toast(ok?'Registros enviados para sua conta.':'Registros preparados; sincronização pendente.');
+  show('home');
+};
+
+function summary(a){
+  const L=[];
+  L.push(`${a.type} — ${fmtDate(a.date)}${a.start?` ${a.start}`:''}${a.end?` às ${a.end}`:''}`);
+  if(a.city)L.push(`Município: ${a.city}`);
+  if(a.place)L.push(`Local: ${a.place}`);
+  if(a.neighborhoods)L.push(`Bairros patrulhados: ${a.neighborhoods.replace(/\n+/g,', ')}`);
+  if(a.pe)L.push(`PE: ${a.pe}`);
+  if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
+  if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
+  if(a.notes)L.push(`Observações/ocorrências: ${a.notes}`);
+  return L.join('\n');
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);toast('Resumo copiado.')}
+  catch{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Resumo copiado.')}
+}
+function card(a){
+  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
+}
+function bindCards(root){
+  root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openForm(load().find(a=>a.id===b.dataset.open)));
+  root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const a=load().find(x=>x.id===b.dataset.copy);if(a)copyText(summary(a))});
+  root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>deleteActivity(b.dataset.del));
+}
+function sorted(a){return [...a].sort((x,y)=>`${y.date||''}${y.start||''}`.localeCompare(`${x.date||''}${x.start||''}`))}
+function renderRecent(){
+  const a=sorted(load()).slice(0,10);
+  $('recent').innerHTML=a.length?a.map(card).join(''):'<div class="empty">Nenhuma atividade registrada ainda.<br>Toque em Nova atividade para começar.</div>';
+  bindCards($('recent'));
+}
+function renderHistory(){
+  const q=($('search').value||'').toLowerCase().trim();
+  let a=sorted(load());
+  if(q)a=a.filter(x=>JSON.stringify(x).toLowerCase().includes(q)||fmtDate(x.date).includes(q));
+  $('history').innerHTML=a.length?a.map(card).join(''):'<div class="empty">Nenhuma atividade encontrada.</div>';
+  bindCards($('history'));
+}
+$('search').addEventListener('input',renderHistory);
+function personBlock(p={}){
+  const d=document.createElement('div');d.className='item person';
+  d.innerHTML=`<label>Nome</label><input class="p-name" value="${esc(p.name||'')}" placeholder="Nome da pessoa abordada">
+  <label>RG</label><input class="p-rg" value="${esc(p.rg||'')}" placeholder="RG">
+  <div class="row"><div><label>Horário</label><input type="time" class="p-time" value="${esc(p.time||'')}"></div><div><label>Local</label><input class="p-place" value="${esc(p.place||'')}" placeholder="Local"></div></div>
+  <label>Observação</label><input class="p-note" value="${esc(p.note||'')}">
+  <button type="button" class="danger small remove">Remover pessoa</button>`;
+  d.querySelector('.remove').onclick=()=>d.remove();return d;
+}
+function vehicleBlock(v={}){
+  const d=document.createElement('div');d.className='item vehicle';
+  d.innerHTML=`<label>Placa</label><input class="v-plate" value="${esc(v.plate||'')}" placeholder="Placa">
+  <label>Modelo / cor</label><input class="v-model" value="${esc(v.model||'')}" placeholder="Modelo e cor">
+  <div class="row"><div><label>Horário</label><input type="time" class="v-time" value="${esc(v.time||'')}"></div><div><label>Local</label><input class="v-place" value="${esc(v.place||'')}" placeholder="Local"></div></div>
+  <label>Observação</label><input class="v-note" value="${esc(v.note||'')}">
+  <button type="button" class="danger small remove">Remover veículo</button>`;
+  d.querySelector('.remove').onclick=()=>d.remove();return d;
+}
+$('add-person').onclick=()=>$('people').appendChild(personBlock());
+$('add-vehicle').onclick=()=>$('vehicles').appendChild(vehicleBlock());
+function openForm(a){
+  a=a||{id:'',cloudId:'',type:'Atividade delegada',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],notes:''};
+  $('form-title').textContent=a.id?'Editar atividade':'Nova atividade';
+  $('f-id').value=a.id||'';$('f-cloud-id').value=a.cloudId||'';
+  $('f-type').value=a.type||'Atividade delegada';$('f-date').value=a.date||today();$('f-start').value=a.start||'';$('f-end').value=a.end||'';
+  $('f-city').value=a.city||'';$('f-place').value=a.place||'';$('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';
+  $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
+  $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
+  $('delete-current').classList.toggle('hidden',!a.id);
+  show('form');
+}
+function collect(){
+  return {
+    id:$('f-id').value||uid(),
+    cloudId:$('f-cloud-id').value||'',
+    type:$('f-type').value,date:$('f-date').value||today(),start:$('f-start').value,end:$('f-end').value,
+    city:$('f-city').value.trim(),place:$('f-place').value.trim(),neighborhoods:$('f-neighborhoods').value.trim(),pe:$('f-pe').value.trim(),
+    people:[...document.querySelectorAll('.person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
+    vehicles:[...document.querySelectorAll('.vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
+    notes:$('f-notes').value.trim(),updatedAt:new Date().toISOString()
+  };
+}
+$('btn-new').onclick=()=>openForm();
+$('cancel').onclick=()=>show('home');
+$('save').onclick=async()=>{
+  const a=collect();
+  if(session&&!localMode&&!isUuid(a.cloudId))a.cloudId=uuid();
+  const all=load();const i=all.findIndex(x=>x.id===a.id||(a.cloudId&&x.cloudId===a.cloudId));
+  if(i>=0)all[i]=a;else all.push(a);
+  saveAll(all);
+  if(session&&!localMode){
+    enqueue({type:'upsert',activity:a});
+    toast('Atividade salva. Sincronizando com sua conta...');
+    show('home');
+    const ok=await syncNow();
+    if(!ok)toast('Atividade salva neste aparelho e aguardando sincronização.');
+  }else{
+    toast('Atividade salva neste aparelho, sem sincronização.');
+    show('home');
+  }
+};
+$('copy-current').onclick=()=>copyText(summary(collect()));
+async function deleteActivity(id){
+  const all=load();const target=all.find(a=>a.id===id);
+  if(!target)return;
+  if(!confirm('Excluir esta atividade? Não dá para desfazer.'))return;
+  saveAll(all.filter(a=>a.id!==id));
+  if(session&&!localMode&&isUuid(target.cloudId)){
+    enqueue({type:'delete',cloudId:target.cloudId});
+    show('history');
+    const ok=await syncNow();
+    toast(ok?'Atividade excluída.':'Atividade excluída neste aparelho e aguardando sincronização.');
+  }else{
+    toast('Atividade excluída.');
+    show('history');
+  }
+}
+$('delete-current').onclick=()=>deleteActivity($('f-id').value);
+$('export').onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:'Registro PM',version:VERSION,exportedAt:new Date().toISOString(),activities:load()},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='registro-pm-backup.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('import').onclick=async()=>{
+  const f=$('import-file').files[0];if(!f){alert('Selecione o arquivo de backup primeiro.');return}
+  try{
+    const data=JSON.parse(await f.text());const acts=Array.isArray(data)?data:data.activities;
+    if(!Array.isArray(acts))throw new Error('formato');
+    if(!confirm(`Importar ${acts.length} atividade(s)? Elas serão juntadas às atuais.`))return;
+    const all=load();const ids=new Set(all.map(a=>a.id));const cloudIds=new Set(all.map(a=>a.cloudId).filter(Boolean));
+    let imported=0;
+    for(const raw of acts){
+      if(!raw||typeof raw!=='object')continue;
+      const a={...raw,id:raw.id||uid()};
+      if(ids.has(a.id)||(a.cloudId&&cloudIds.has(a.cloudId)))continue;
+      if(session&&!localMode&&!isUuid(a.cloudId))a.cloudId=uuid();
+      a.updatedAt=a.updatedAt||new Date().toISOString();
+      all.push(a);ids.add(a.id);if(a.cloudId)cloudIds.add(a.cloudId);imported++;
+      if(session&&!localMode)enqueue({type:'upsert',activity:a});
+    }
+    saveAll(all);toast(`Backup importado: ${imported} atividade(s) nova(s).`);show('history');
+    if(session&&!localMode)await syncNow();
+  }catch{alert('Arquivo de backup inválido.')}
+};
+
+function init(){
+  $('config-pending').classList.toggle('hidden',CONFIGURED);
+  $('btn-local-mode').classList.toggle('hidden',CONFIGURED);
+  if(!CONFIGURED){
+    session=null;localStorage.removeItem(SESSION_KEY);
+    if(localMode)show('home');else show('auth');
+    return;
+  }
+  localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
+  if(session?.access_token&&session?.user?.id){
+    show('home');syncNow();
+  }else{
+    session=null;localStorage.removeItem(SESSION_KEY);show('auth');
+  }
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+init();
