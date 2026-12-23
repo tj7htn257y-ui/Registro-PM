@@ -200,6 +200,7 @@ function translateAuthError(raw,status){
   if(msg.includes('password')&&(msg.includes('weak')||msg.includes('short')||msg.includes('least')))return 'Senha muito fraca ou curta. Use uma senha mais forte.';
   if(msg.includes('invalid email')||msg.includes('unable to validate email'))return 'E-mail inválido. Confira o endereço digitado.';
   if(status===429||msg.includes('rate limit')||msg.includes('too many'))return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
+  if(msg.includes('permission denied for table'))return `Permissão faltando na tabela do Supabase (${status}: ${String(raw).slice(0,120)}). Não é a senha: rode o SQL de permissão no projeto ds-fashion e toque em Sincronizar na nuvem.`;
   if(status===401||status===403)return `Sessão expirada ou sem permissão (${status}${raw?`: ${String(raw).slice(0,120)}`:''}). Tentando renovar a sessão; se continuar, saia e entre novamente.`;
   return raw?`Não foi possível concluir: ${raw}`:'Não foi possível concluir. Tente novamente.';
 }
@@ -833,7 +834,18 @@ async function init(){
     if(authReturn?.message)authMessage(authReturn.message,authReturn.ok?'ok':'error');
   }
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator){
+  // Força checagem de versão nova a cada abertura e recarrega uma vez
+  // quando o service worker novo assume, para o iPhone não prender
+  // versão antiga em cache. Dados locais não são apagados nisso.
+  let swReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(swReloaded)return;swReloaded=true;window.location.reload();
+  });
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
+    .then(reg=>{reg.update().catch(()=>{})})
+    .catch(()=>{});
+}
 init();
 
 // SINESP Cidadão: a consulta oficial de placa é pelo aplicativo móvel
