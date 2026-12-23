@@ -1,12 +1,12 @@
 # Registro PM
 
-Aplicativo pessoal de registro de serviço, em formato PWA, para registrar atividades como atividade delegada, DGEM e serviço: data, horário, município, local, bairros patrulhados, ponto de estacionamento (PE), pessoas abordadas, veículos abordados e observações/ocorrências.
+Aplicativo pessoal de registro de serviço, em formato PWA, para registrar atividades como atividade delegada, DGEM e serviço: data, horário, município, local, bairros patrulhados, ponto de estacionamento (PE), pessoas abordadas, veículos abordados, ocorrências (número, endereço, contatos, codificada e encerramento) e observações.
 
 Este é um registro pessoal. Não é aplicativo oficial da Polícia Militar e não usa brasão oficial.
 
 ## Versão
 
-v1.9 — botão visível Sincronizar na nuvem na tela inicial (força envio da fila e download da conta). v1.8 — retorno da confirmação de e-mail corrigido para a URL do Registro PM; Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
+v1.10 — dentro de Nova atividade, botão Nova ocorrência abre tela própria com número, endereço, contatos, codificada e encerramento (horário + observação); pode ter várias ocorrências por atividade, editar/excluir com confirmação, entra no resumo copiável e sincroniza junto da atividade. v1.9 — botão visível Sincronizar na nuvem na tela inicial (força envio da fila e download da conta). v1.8 — retorno da confirmação de e-mail corrigido para a URL do Registro PM; Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
 
 ## Como funciona
 

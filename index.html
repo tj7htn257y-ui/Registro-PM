@@ -35,7 +35,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.9</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.10</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -80,11 +80,26 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Ponto de estacionamento (PE)</label><input id="f-pe" placeholder="Local do PE">
 <h3>Pessoas abordadas</h3><div id="people"></div><button class="secondary" id="add-person">+ Adicionar pessoa abordada</button>
 <h3>Veículos abordados</h3><div id="vehicles"></div><button class="secondary" id="add-vehicle">+ Adicionar veículo abordado</button>
+<h3>Ocorrências</h3><div id="occurrences"></div><button class="secondary" id="add-occurrence" type="button">+ Nova ocorrência</button>
 <label>Observações / ocorrências</label><textarea id="f-notes"></textarea>
 <button class="ok" id="save">Salvar atividade</button>
 <button class="secondary" id="copy-current">Copiar resumo desta atividade</button>
 <button class="danger hidden" id="delete-current">Excluir atividade</button>
 <button class="secondary" id="cancel">Voltar</button>
+</section>
+
+<section id="view-occurrence" class="hidden">
+<h2 id="occurrence-title">Nova ocorrência</h2>
+<input type="hidden" id="o-id">
+<label>Número da ocorrência</label><input id="o-number" placeholder="Número da ocorrência" inputmode="numeric">
+<label>Endereço</label><input id="o-address" placeholder="Rua, número, bairro">
+<label>Contatos</label><textarea id="o-contacts" placeholder="Nome e telefone, um por linha"></textarea>
+<label>Codificada</label><input id="o-coded" placeholder="Código ou natureza da ocorrência">
+<label>Encerramento (horário)</label><input type="time" id="o-closing-time">
+<label>Observação do encerramento</label><textarea id="o-closing-note" placeholder="Como foi encerrada, se precisar"></textarea>
+<button class="ok" id="save-occurrence" type="button">Salvar ocorrência</button>
+<button class="danger hidden" id="delete-occurrence" type="button">Excluir ocorrência</button>
+<button class="secondary" id="cancel-occurrence" type="button">Voltar sem salvar</button>
 </section>
 
 <section id="view-backup" class="hidden">
@@ -100,7 +115,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.9. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.10. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <nav id="main-nav" class="hidden">

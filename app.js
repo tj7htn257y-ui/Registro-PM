@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.9';
+const VERSION='1.10';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -22,6 +22,8 @@ const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 let session=loadJson(SESSION_KEY,null);
 let localMode=!CONFIGURED&&localStorage.getItem(LOCAL_MODE_KEY)==='1';
 let syncing=false;
+let draftOccurrences=[];
+let editingOccurrenceId='';
 
 function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function saveJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
@@ -78,7 +80,7 @@ function updateAccountUi(){
 function show(view){
   const allowed=localMode||session;
   if(!allowed)view='auth';
-  ['auth','home','history','form','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
+  ['auth','home','history','form','occurrence','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
   $('main-nav').classList.toggle('hidden',!allowed);$('btn-sair').classList.toggle('hidden',!allowed);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(view==='home')renderRecent();
@@ -344,6 +346,7 @@ function summary(a){
   if(a.pe)L.push(`PE: ${a.pe}`);
   if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
   if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
+  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Nº ${o.number}`:'Sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(o.closingTime||o.closingNote)L.push(`   Encerramento: ${[o.closingTime,o.closingNote].filter(Boolean).join(' — ')}`)})}
   if(a.notes)L.push(`Observações/ocorrências: ${a.notes}`);
   return L.join('\n');
 }
@@ -352,7 +355,7 @@ async function copyText(text){
   catch{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Resumo copiado.')}
 }
 function card(a){
-  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
+  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
 }
 function bindCards(root){
   root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openForm(load().find(a=>a.id===b.dataset.open)));
@@ -393,14 +396,57 @@ function vehicleBlock(v={}){
 }
 $('add-person').onclick=()=>$('people').appendChild(personBlock());
 $('add-vehicle').onclick=()=>$('vehicles').appendChild(vehicleBlock());
+function renderOccurrences(){
+  const box=$('occurrences');
+  box.innerHTML=draftOccurrences.length?draftOccurrences.map((o,i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([o.address,o.coded?`Codificada: ${o.coded}`:'',o.closingTime?`Encerramento: ${o.closingTime}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(o.id)}">Abrir / editar</button><button type="button" class="danger small" data-occ-del="${esc(o.id)}">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência nesta atividade.</div>';
+  box.querySelectorAll('[data-occ-open]').forEach(b=>b.onclick=()=>openOccurrence(draftOccurrences.find(o=>o.id===b.dataset.occOpen)));
+  box.querySelectorAll('[data-occ-del]').forEach(b=>b.onclick=()=>deleteOccurrence(b.dataset.occDel));
+}
+function openOccurrence(o){
+  o=o||{id:'',number:'',address:'',contacts:'',coded:'',closingTime:'',closingNote:''};
+  editingOccurrenceId=o.id||'';
+  $('occurrence-title').textContent=o.id?'Editar ocorrência':'Nova ocorrência';
+  $('o-id').value=o.id||'';$('o-number').value=o.number||'';$('o-address').value=o.address||'';
+  $('o-contacts').value=o.contacts||'';$('o-coded').value=o.coded||'';
+  $('o-closing-time').value=o.closingTime||'';$('o-closing-note').value=o.closingNote||'';
+  $('delete-occurrence').classList.toggle('hidden',!o.id);
+  show('occurrence');
+}
+function collectOccurrence(){
+  return {
+    id:$('o-id').value||uid(),
+    number:$('o-number').value.trim(),address:$('o-address').value.trim(),
+    contacts:$('o-contacts').value.trim(),coded:$('o-coded').value.trim(),
+    closingTime:$('o-closing-time').value,closingNote:$('o-closing-note').value.trim()
+  };
+}
+function deleteOccurrence(id){
+  const o=draftOccurrences.find(x=>x.id===id);
+  if(!o)return;
+  if(!confirm(`Excluir a ocorrência${o.number?` Nº ${o.number}`:''}? Não dá para desfazer.`))return;
+  draftOccurrences=draftOccurrences.filter(x=>x.id!==id);
+  renderOccurrences();show('form');toast('Ocorrência excluída. Salve a atividade para gravar.');
+}
+$('add-occurrence').onclick=()=>openOccurrence();
+$('cancel-occurrence').onclick=()=>show('form');
+$('save-occurrence').onclick=()=>{
+  const o=collectOccurrence();
+  if(![o.number,o.address,o.contacts,o.coded,o.closingTime,o.closingNote].some(Boolean)){toast('Preencha pelo menos um campo da ocorrência.');return}
+  const i=draftOccurrences.findIndex(x=>x.id===o.id);
+  if(i>=0)draftOccurrences[i]=o;else draftOccurrences.push(o);
+  renderOccurrences();show('form');toast('Ocorrência adicionada. Salve a atividade para gravar e sincronizar.');
+};
+$('delete-occurrence').onclick=()=>deleteOccurrence(editingOccurrenceId);
 function openForm(a){
-  a=a||{id:'',cloudId:'',type:'Atividade delegada',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],notes:''};
+  a=a||{id:'',cloudId:'',type:'Atividade delegada',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],occurrences:[],notes:''};
   $('form-title').textContent=a.id?'Editar atividade':'Nova atividade';
   $('f-id').value=a.id||'';$('f-cloud-id').value=a.cloudId||'';
   $('f-type').value=a.type||'Atividade delegada';$('f-date').value=a.date||today();$('f-start').value=a.start||'';$('f-end').value=a.end||'';
   $('f-city').value=a.city||'';$('f-place').value=a.place||'';$('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';
   $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
   $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
+  draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closingTime:o.closingTime||'',closingNote:o.closingNote||''}));
+  renderOccurrences();
   $('delete-current').classList.toggle('hidden',!a.id);
   show('form');
 }
@@ -412,6 +458,7 @@ function collect(){
     city:$('f-city').value.trim(),place:$('f-place').value.trim(),neighborhoods:$('f-neighborhoods').value.trim(),pe:$('f-pe').value.trim(),
     people:[...document.querySelectorAll('.person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
     vehicles:[...document.querySelectorAll('.vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
+    occurrences:draftOccurrences.map(o=>({...o})),
     notes:$('f-notes').value.trim(),updatedAt:new Date().toISOString()
   };
 }
