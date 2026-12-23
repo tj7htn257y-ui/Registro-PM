@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.16';
+const VERSION='1.21';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
