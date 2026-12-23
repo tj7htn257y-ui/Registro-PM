@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.13';
+const VERSION='1.14';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -79,6 +79,72 @@ function updateAccountUi(){
     $('logout').textContent='Sair da conta';
   }
 }
+
+// Localização somente quando o usuário toca no botão. Nada é pedido nem
+// guardado em segundo plano; o campo continua editável manualmente.
+function formatReverseAddress(data){
+  const a=data?.address||{};
+  const street=[a.road||a.pedestrian||a.path||a.cycleway,a.house_number].filter(Boolean).join(', ');
+  const district=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
+  const city=a.city||a.town||a.village||a.municipality||a.county||'';
+  const parts=[street,district,city,a.state].filter(Boolean);
+  return {text:parts.length?parts.join(' - '):String(data?.display_name||'').trim(),city};
+}
+async function reverseGeocode(lat,lon){
+  const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1&accept-language=pt-BR`;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch(url,{signal:controller.signal,headers:{Accept:'application/json'}});
+    if(!response.ok)throw new Error('reverse-failed');
+    return formatReverseAddress(await response.json());
+  }finally{clearTimeout(timer)}
+}
+function useMyLocation({inputId,buttonId,statusId,cityInputId=''}){
+  const input=$(inputId),button=$(buttonId),status=$(statusId);
+  if(!input||!button)return;
+  const setStatus=msg=>{if(status)status.textContent=msg||''};
+  if(!window.isSecureContext||!navigator.geolocation){
+    const msg='Localização não disponível neste navegador. Preencha o endereço manualmente.';
+    setStatus(msg);toast(msg);return;
+  }
+  const original=button.textContent;
+  button.disabled=true;button.textContent='Buscando localização...';
+  setStatus('Pedindo permissão e buscando sua localização...');
+  navigator.geolocation.getCurrentPosition(async position=>{
+    const lat=position.coords.latitude,lon=position.coords.longitude;
+    const coords=`${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+    setStatus('Localização encontrada. Buscando o endereço...');
+    try{
+      const result=await reverseGeocode(lat,lon);
+      if(result.text){
+        input.value=result.text;
+        if(cityInputId&&result.city&&!$(cityInputId).value.trim())$(cityInputId).value=result.city;
+        setStatus('Endereço preenchido pela localização. Confira e ajuste se precisar.');
+        toast('Endereço preenchido pela localização.');
+      }else{
+        input.value=coords;
+        setStatus('Não achei o nome da rua; preenchi com as coordenadas. Você pode editar.');
+        toast('Preenchi com as coordenadas da localização.');
+      }
+    }catch{
+      input.value=coords;
+      setStatus('Não consegui buscar o nome da rua agora; preenchi com as coordenadas. Você pode editar.');
+      toast('Preenchi com as coordenadas da localização.');
+    }finally{
+      button.disabled=false;button.textContent=original;input.focus();
+    }
+  },error=>{
+    button.disabled=false;button.textContent=original;
+    const msg=error?.code===1
+      ?'Permissão de localização negada. Libere a localização para este site nos ajustes do iPhone ou preencha manualmente.'
+      :error?.code===3
+        ?'A localização demorou demais. Tente de novo ou preencha manualmente.'
+        :'Não consegui pegar sua localização agora. Tente de novo ou preencha manualmente.';
+    setStatus(msg);toast(msg);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+
 function show(view){
   const allowed=localMode||session;
   if(!allowed)view='auth';
@@ -458,7 +524,7 @@ function openOccurrence(o,activityId=''){
   $('o-id').value=o.id||'';$('o-number').value=o.number||'';$('o-address').value=o.address||'';
   $('o-contacts').value=o.contacts||'';$('o-coded').value=o.coded||'';
   $('o-closing').value=closingText(o);
-  $('delete-occurrence').classList.toggle('hidden',!o.id);
+  $('delete-occurrence').classList.toggle('hidden',!o.id);$('location-occurrence-status').textContent='';
   show('occurrence');
 }
 function collectOccurrence(){
@@ -510,7 +576,7 @@ function openForm(a){
   $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
   $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
   draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closing:closingText(o),closingTime:'',closingNote:''}));
-  $('delete-current').classList.toggle('hidden',!a.id);
+  $('delete-current').classList.toggle('hidden',!a.id);$('location-activity-status').textContent='';
   show('form');
 }
 function collect(){
@@ -526,6 +592,8 @@ function collect(){
   };
 }
 $('btn-new').onclick=()=>openForm();
+$('btn-location-activity').onclick=()=>useMyLocation({inputId:'f-place',buttonId:'btn-location-activity',statusId:'location-activity-status',cityInputId:'f-city'});
+$('btn-location-occurrence').onclick=()=>useMyLocation({inputId:'o-address',buttonId:'btn-location-occurrence',statusId:'location-occurrence-status'});
 $('cancel').onclick=()=>show('home');
 $('save').onclick=async()=>{
   const a=collect();
