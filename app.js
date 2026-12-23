@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.12';
+const VERSION='1.13';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -127,7 +127,7 @@ function translateAuthError(raw,status){
   if(msg.includes('password')&&(msg.includes('weak')||msg.includes('short')||msg.includes('least')))return 'Senha muito fraca ou curta. Use uma senha mais forte.';
   if(msg.includes('invalid email')||msg.includes('unable to validate email'))return 'E-mail inválido. Confira o endereço digitado.';
   if(status===429||msg.includes('rate limit')||msg.includes('too many'))return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
-  if(status===401||status===403)return 'Sessão expirada ou sem permissão. Saia e entre novamente na sua conta.';
+  if(status===401||status===403)return `Sessão expirada ou sem permissão (${status}${raw?`: ${String(raw).slice(0,120)}`:''}). Tentando renovar a sessão; se continuar, saia e entre novamente.`;
   return raw?`Não foi possível concluir: ${raw}`:'Não foi possível concluir. Tente novamente.';
 }
 function storeSession(data){
@@ -142,10 +142,10 @@ function storeSession(data){
   localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
   return true;
 }
-async function refreshSessionIfNeeded(){
+async function refreshSessionIfNeeded(force=false){
   if(!session)return false;
   const expiresAt=Number(session.expires_at||0);
-  if(expiresAt>Date.now()/1000+60)return true;
+  if(!force&&expiresAt>Date.now()/1000+60)return true;
   if(!session.refresh_token)throw new Error('Sessão expirada. Saia e entre novamente na sua conta.');
   const data=await api('/auth/v1/token?grant_type=refresh_token',{
     method:'POST',body:JSON.stringify({refresh_token:session.refresh_token})
@@ -242,17 +242,38 @@ function enqueue(op){
   if(op.type==='delete')q=q.filter(x=>!(x.type==='upsert'&&x.activity?.cloudId===op.cloudId));
   q.push(op);saveQueue(q);
 }
+async function upsertActivity(a){
+  await api('/rest/v1/registro_pm_atividades?on_conflict=id',{
+    method:'POST',
+    headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({id:a.cloudId,user_id:userId(),dados:a,updated_at:a.updatedAt||new Date().toISOString()})
+  });
+}
 async function flushQueue(){
   let q=loadQueue();
   while(q.length){
     const op=q[0];
     if(op.type==='upsert'){
-      const a=op.activity;
-      await api('/rest/v1/registro_pm_atividades?on_conflict=id',{
-        method:'POST',
-        headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-        body:JSON.stringify({id:a.cloudId,user_id:userId(),dados:a,updated_at:a.updatedAt||new Date().toISOString()})
-      });
+      const a={...op.activity};
+      if(!isUuid(a.cloudId))a.cloudId=uuid();
+      a.updatedAt=a.updatedAt||new Date().toISOString();
+      try{
+        await upsertActivity(a);
+      }catch(err){
+        // Fila antiga pode apontar para linha de outra conta/sessão (RLS 403)
+        // ou id inválido: gera novo id de nuvem e tenta uma vez, sem duplicar
+        // o registro visível neste aparelho.
+        if(err.status===401||err.status===403||err.status===409){
+          const oldCloudId=a.cloudId;
+          a.cloudId=uuid();
+          const all=load().map(x=>(x.id===a.id||x.cloudId===oldCloudId)?{...x,cloudId:a.cloudId}:x);
+          saveAll(all);
+          await upsertActivity(a);
+        }else throw err;
+      }
+      // Mantém o registro local com o cloudId que realmente subiu.
+      const all=load();const i=all.findIndex(x=>x.id===a.id);
+      if(i>=0&&all[i].cloudId!==a.cloudId){all[i]={...all[i],cloudId:a.cloudId};saveAll(all)}
     }else if(op.type==='delete'&&isUuid(op.cloudId)){
       await api(`/rest/v1/registro_pm_atividades?id=eq.${encodeURIComponent(op.cloudId)}`,{
         method:'DELETE',headers:{Prefer:'return=minimal'}
@@ -297,8 +318,18 @@ async function syncNow(){
   syncing=true;setSyncButtons(true);setSyncStatus('Sincronizando...');
   try{
     await refreshSessionIfNeeded();
-    await flushQueue();
-    const rows=await api('/rest/v1/registro_pm_atividades?select=id,dados,updated_at&order=updated_at.desc',{method:'GET'});
+    let rows;
+    try{
+      await flushQueue();
+      rows=await api('/rest/v1/registro_pm_atividades?select=id,dados,updated_at&order=updated_at.desc',{method:'GET'});
+    }catch(err){
+      if(err.status!==401&&err.status!==403)throw err;
+      // Token pode ter sido revogado/expirado mesmo com expires_at futuro
+      // (ex.: logout em outro aparelho): renova de verdade e tenta uma vez.
+      await refreshSessionIfNeeded(true);
+      await flushQueue();
+      rows=await api('/rest/v1/registro_pm_atividades?select=id,dados,updated_at&order=updated_at.desc',{method:'GET'});
+    }
     mergeCloudRows(rows);
     setSyncStatus('Sincronização concluída');
     renderRecent();renderHistory();updateAccountUi();
