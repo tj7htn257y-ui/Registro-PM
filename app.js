@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.22';
+const VERSION='1.23';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -456,7 +456,7 @@ function summary(a){
   if(a.pe)L.push(`PE: ${a.pe}`);
   if(a.vehicleMode==='POP')L.push('POP');
   else if(a.vehicleMode==='Viatura'||a.vehiclePrefix)L.push(`Viatura: ${a.vehiclePrefix||'sem prefixo informado'}`);
-  if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
+  if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.plate?` — Placa ${p.plate}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
   if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
   if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(closingText(o))L.push(`   Encerramento: ${closingText(o)}`)})}
   if(a.notes)L.push(`Observações/ocorrências: ${a.notes}`);
@@ -471,6 +471,28 @@ async function copyText(text){
 // preenchido na mesma data (abordados, veículos, fiscalização e
 // ocorrências), com contadores automáticos e PDF organizado pela
 // impressão do navegador. Nada é apagado nem alterado ao gerar.
+
+function serviceEndMoment(a){
+  if(!a?.date||!a?.end)return null;
+  const end=new Date(`${a.date}T${a.end}:00`);
+  if(isNaN(end))return null;
+  if(a.start&&a.end<a.start)end.setDate(end.getDate()+1);
+  return end;
+}
+function isServiceFinished(a,now=new Date()){
+  const end=serviceEndMoment(a);
+  return !!end&&now>=end;
+}
+function isServiceType(a){return ['Serviço ordinário','DGEM','Atividade delegada','Outro','Serviço'].includes(a?.type)}
+function finishedDates(now=new Date()){
+  const all=load();const dates=new Set();
+  all.filter(a=>isServiceType(a)&&isServiceFinished(a,now)).forEach(a=>{
+    const ongoing=all.some(x=>x.date===a.date&&isServiceType(x)&&!isServiceFinished(x,now)&&serviceEndMoment(x));
+    if(!ongoing)dates.add(a.date);
+  });
+  return dates;
+}
+function personLine(p){return [p.name||'Sem nome',p.rg?`RG ${p.rg}`:'',p.plate?`Placa ${p.plate}`:''].filter(Boolean).join(' — ')}
 function dayData(date){
   const records=sorted(load()).filter(a=>(a.date||'')===date);
   const services=records.filter(a=>a.type!=='Fiscalização'&&a.type!=='Ocorrência');
@@ -494,7 +516,15 @@ function renderDaySummary(){
   $('count-inspections').textContent=d.inspections.length;
   $('count-occurrences').textContent=d.occurrences.length;
   const svc=d.services.map(a=>`${a.type}${a.start?` ${a.start}`:''}${a.end?` às ${a.end}`:''}`).join(' · ');
-  $('day-summary-status').textContent=d.records.length
+  const finished=finishedDates().has(d.date);
+  const counters=document.querySelector('#day-summary-card .counters');
+  if(counters)counters.classList.toggle('hidden',finished);
+  $('btn-day-pdf').classList.toggle('hidden',finished);
+  const peopleBox=$('day-people-list');
+  if(peopleBox)peopleBox.innerHTML=(!finished&&d.people.length)?`<h3>Abordados do dia</h3>${d.people.map(({person:p},i)=>`<div class="item"><b>${i+1}. ${esc(personLine(p))}</b>${p.time||p.place||p.note?`<div class="meta">${esc([p.time,p.place,p.note].filter(Boolean).join(' · '))}</div>`:''}</div>`).join('')}`:'';
+  $('day-summary-status').textContent=finished
+    ?`Serviço de ${fmtDate(d.date)} encerrado. Os dados saíram da tela inicial e estão na aba Histórico: toque no serviço para ver tudo e gerar o PDF.`
+    :d.records.length
     ?`${fmtDate(d.date)}${svc?` — ${svc}`:''}. Contadores atualizados automaticamente com tudo que foi preenchido neste dia.`
     :`Nenhum registro em ${fmtDate(d.date)} ainda. Preencha o serviço, abordagens, fiscalização ou ocorrência deste dia e o resumo se monta sozinho.`;
 }
@@ -517,7 +547,7 @@ function generateDayPdf(date){
     ...d.neighborhoods.map(n=>`Bairros patrulhados: ${n.replace(/\n+/g,', ')}`),
     ...d.inspections.filter(a=>a.place).map(a=>`Local de fiscalização: ${a.place}`)
   ];
-  const peopleRows=d.people.map(({person:p,source:a},i)=>[String(i+1),p.name||'Sem nome',p.rg||'—',p.time||'—',p.place||a.place||'—',p.note||'—']);
+  const peopleRows=d.people.map(({person:p,source:a},i)=>[String(i+1),p.name||'Sem nome',p.rg||'—',p.plate||'—',p.time||'—',p.place||a.place||'—',p.note||'—']);
   const vehicleRows=d.vehicles.map(({vehicle:v,source:a},i)=>[String(i+1),v.plate||'Sem placa',v.model||'—',v.time||'—',v.place||a.place||'—',v.note||'—']);
   const inspectionRows=d.inspections.map((a,i)=>[String(i+1),a.place||'—',String(a.vehicles?.length||0),String(a.people?.length||0),a.notes||'—']);
   const occurrenceRows=d.occurrences.map(({occurrence:o},i)=>[String(i+1),o.number||'Sem número',o.coded||'—',o.address||'—',(o.contacts||'').replace(/\n+/g,'; ')||'—',closingText(o)||'—']);
@@ -528,7 +558,7 @@ function generateDayPdf(date){
     <div class="meta">Registro pessoal de serviço. Não é documento oficial da Polícia Militar.</div>
     <h2>Serviço</h2>${pdfTable(['Tipo','Horário','Município','Local','Viatura / POP'],serviceRows,'Nenhum serviço registrado neste dia.')}
     <h2>Locais, PE e bairros patrulhados</h2>${placeLines.length?`<table><tbody>${placeLines.map(l=>`<tr><td>${esc(l)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum local, PE ou bairro registrado neste dia.</div>'}
-    <h2>Pessoas abordadas (${d.people.length})</h2>${pdfTable(['#','Nome','Documento / RG','Horário','Local','Observação'],peopleRows,'Nenhuma pessoa abordada registrada neste dia.')}
+    <h2>Pessoas abordadas (${d.people.length})</h2>${pdfTable(['#','Nome','Documento / RG','Placa do carro','Horário','Local','Observação'],peopleRows,'Nenhuma pessoa abordada registrada neste dia.')}
     <h2>Veículos abordados (${d.vehicles.length})</h2>${pdfTable(['#','Placa','Modelo / cor','Horário','Local','Observação'],vehicleRows,'Nenhum veículo abordado registrado neste dia.')}
     <h2>Fiscalizações (${d.inspections.length})</h2>${pdfTable(['#','Local da fiscalização','Veículos','Abordados','Observações'],inspectionRows,'Nenhuma fiscalização registrada neste dia.')}
     <h2>Ocorrências (${d.occurrences.length})</h2>${pdfTable(['#','Número ocorrência','Codificada','Endereço','Contatos','Encerramento'],occurrenceRows,'Nenhuma ocorrência registrada neste dia.')}
@@ -541,9 +571,23 @@ function generateDayPdf(date){
 }
 
 function card(a){
-  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
+  const finished=isServiceType(a)&&isServiceFinished(a);
+  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',finished?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div>${isServiceType(a)?`<button class="ok small" data-detail="${esc(a.id)}" style="width:100%">Ver dados deste serviço</button>`:''}<div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
+}
+function renderHistoryDetail(id){
+  const a=load().find(x=>x.id===id);const box=$('history-detail');if(!a||!box)return;
+  const d=dayData(a.date);
+  const people=d.people.length?d.people.map(({person:p},i)=>`<div class="item"><b>${i+1}. ${esc(personLine(p))}</b>${p.time||p.place||p.note?`<div class="meta">${esc([p.time,p.place,p.note].filter(Boolean).join(' · '))}</div>`:''}</div>`).join(''):'<div class="empty">Nenhuma pessoa abordada neste dia.</div>';
+  const vehicles=d.vehicles.length?d.vehicles.map(({vehicle:v},i)=>`<div class="item"><b>${i+1}. ${esc(v.plate||'Sem placa')}</b><div class="meta">${esc([v.model,v.time,v.place,v.note].filter(Boolean).join(' · '))}</div></div>`).join(''):'<div class="empty">Nenhum veículo abordado neste dia.</div>';
+  const inspections=d.inspections.length?d.inspections.map((x,i)=>`<div class="item"><b>${i+1}. ${esc(x.place||'Fiscalização')}</b><div class="meta">Veículos: ${x.vehicles?.length||0} · Abordados: ${x.people?.length||0}${x.notes?`\n${esc(x.notes)}`:''}</div></div>`).join(''):'<div class="empty">Nenhuma fiscalização neste dia.</div>';
+  const occurrences=d.occurrences.length?d.occurrences.map(({occurrence:o},i)=>`<div class="item"><b>${i+1}. ${esc(o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número')}</b><div class="meta">${esc([o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:''].filter(Boolean).join('\n'))}</div></div>`).join(''):'<div class="empty">Nenhuma ocorrência neste dia.</div>';
+  box.innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(a.type)} — ${esc(fmtDate(a.date))}</h2><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${d.people.length} · Veículos: ${d.vehicles.length} · Fiscalizações: ${d.inspections.length} · Ocorrências: ${d.occurrences.length}</div>${d.pes.length?`<div class="meta">PE: ${esc(d.pes.join(' · '))}</div>`:''}${d.neighborhoods.length?`<div class="meta">Bairros patrulhados: ${esc(d.neighborhoods.join(' · '))}</div>`:''}<button class="ok" id="history-detail-pdf" type="button">Gerar PDF deste serviço</button><h3>Abordados</h3>${people}<h3>Veículos</h3>${vehicles}<h3>Fiscalizações</h3>${inspections}<h3>Ocorrências</h3>${occurrences}<button class="secondary" id="history-detail-close" type="button">Fechar dados do serviço</button></div>`;
+  $('history-detail-pdf').onclick=()=>generateDayPdf(a.date);
+  $('history-detail-close').onclick=()=>{box.innerHTML=''};
+  box.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function bindCards(root){
+  root.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{show('history');renderHistoryDetail(b.dataset.detail)});
   root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openForm(load().find(a=>a.id===b.dataset.open)));
   root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const a=load().find(x=>x.id===b.dataset.copy);if(a)copyText(summary(a))});
   root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>deleteActivity(b.dataset.del));
@@ -551,8 +595,9 @@ function bindCards(root){
 function sorted(a){return [...a].sort((x,y)=>`${y.date||''}${y.start||''}`.localeCompare(`${x.date||''}${x.start||''}`))}
 function renderRecent(){
   renderDaySummary();
-  const a=sorted(load()).slice(0,10);
-  $('recent').innerHTML=a.length?a.map(card).join(''):'<div class="empty">Nenhuma atividade registrada ainda.<br>Toque em Nova atividade para começar.</div>';
+  const finished=finishedDates();
+  const a=sorted(load()).filter(x=>!finished.has(x.date)).slice(0,10);
+  $('recent').innerHTML=a.length?a.map(card).join(''):'<div class="empty">Nenhuma atividade em andamento na tela inicial.<br>Serviços encerrados ficam na aba Histórico.</div>';
   bindCards($('recent'));
   renderOccurrences();
 }
@@ -567,7 +612,8 @@ $('search').addEventListener('input',renderHistory);
 function personBlock(p={}){
   const d=document.createElement('div');d.className='item person';
   d.innerHTML=`<label>Nome</label><input class="p-name" value="${esc(p.name||'')}" placeholder="Nome da pessoa abordada">
-  <label>RG</label><input class="p-rg" value="${esc(p.rg||'')}" placeholder="RG">
+  <label>RG / documento</label><input class="p-rg" value="${esc(p.rg||'')}" placeholder="RG ou documento">
+  <label>Placa do carro desta pessoa</label><input class="p-plate" value="${esc(p.plate||'')}" placeholder="Placa do carro do abordado">
   <div class="row"><div><label>Horário</label><input type="time" class="p-time" value="${esc(p.time||'')}"></div><div><label>Local</label><input class="p-place" value="${esc(p.place||'')}" placeholder="Local"></div></div>
   <label>Observação</label><input class="p-note" value="${esc(p.note||'')}">
   <button type="button" class="danger small remove">Remover pessoa</button>`;
@@ -591,7 +637,7 @@ function allOccurrences(){
 }
 function renderOccurrences(){
   const box=$('recent-occurrences');if(!box)return;
-  const list=allOccurrences().slice(0,10);
+  const finished=finishedDates();const list=allOccurrences().filter(({activity:a})=>!finished.has(a.date)).slice(0,10);
   box.innerHTML=list.length?list.map(({activity:a,occurrence:o},i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([fmtDate(a.date),a.type,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(a.id)}|${esc(o.id)}">Edt</button><button type="button" class="danger small trash" data-occ-del="${esc(a.id)}|${esc(o.id)}" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência registrada ainda.</div>';
   box.querySelectorAll('[data-occ-open]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occOpen.split('|');const a=load().find(x=>x.id===aid);openOccurrence(a?.occurrences?.find(o=>o.id===oid),aid)});
   box.querySelectorAll('[data-occ-del]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occDel.split('|');deleteOccurrence(oid,aid)});
@@ -722,7 +768,7 @@ function collectInspection(){
     id:$('i-id').value||uid(),cloudId:$('i-cloud-id').value||'',
     type:'Fiscalização',date:$('i-date').value||today(),place:$('i-place').value.trim(),
     vehicles:[...document.querySelectorAll('#inspection-vehicles .vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
-    people:[...document.querySelectorAll('#inspection-people .person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
+    people:[...document.querySelectorAll('#inspection-people .person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),plate:d.querySelector('.p-plate')?.value.trim().toUpperCase()||'',time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
     notes:$('i-notes').value.trim(),updatedAt:new Date().toISOString()
   };
 }
@@ -766,7 +812,7 @@ function collect(){
     cloudId:$('f-cloud-id').value||'',
     ...draftServiceBase,
     date:$('f-date').value||today(),neighborhoods:$('f-neighborhoods').value.trim(),pe:$('f-pe').value.trim(),
-    people:[...document.querySelectorAll('#people .person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
+    people:[...document.querySelectorAll('#people .person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),plate:d.querySelector('.p-plate')?.value.trim().toUpperCase()||'',time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
     vehicles:[...document.querySelectorAll('#vehicles .vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
     occurrences:draftOccurrences.map(o=>({...o})),
     notes:$('f-notes').value.trim(),updatedAt:new Date().toISOString()
