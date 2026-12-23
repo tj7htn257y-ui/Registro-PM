@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.15';
+const VERSION='1.16';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -25,6 +25,10 @@ let syncing=false;
 let draftOccurrences=[];
 let editingOccurrenceId='';
 let occurrenceActivityId='';
+let draftServiceBase={};
+let draftActivityBase={};
+let selectedServiceType='Serviço ordinário';
+let selectedVehicleMode='Viatura';
 
 function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function saveJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
@@ -148,11 +152,12 @@ function useMyLocation({inputId,buttonId,statusId,cityInputId=''}){
 function show(view){
   const allowed=localMode||session;
   if(!allowed)view='auth';
-  ['auth','home','history','form','occurrence','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
+  ['auth','home','service','history','form','occurrence','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
   $('main-nav').classList.toggle('hidden',!allowed);$('btn-sair').classList.toggle('hidden',!allowed);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(view==='home')renderRecent();
   if(view==='history')renderHistory();
+  if(view==='service')renderServices();
   updateAccountUi();
   window.scrollTo(0,0);
 }
@@ -443,6 +448,8 @@ function summary(a){
   if(a.place)L.push(`Local: ${a.place}`);
   if(a.neighborhoods)L.push(`Bairros patrulhados: ${a.neighborhoods.replace(/\n+/g,', ')}`);
   if(a.pe)L.push(`PE: ${a.pe}`);
+  if(a.vehicleMode==='POP')L.push('POP');
+  else if(a.vehicleMode==='Viatura'||a.vehiclePrefix)L.push(`Viatura: ${a.vehiclePrefix||'sem prefixo informado'}`);
   if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
   if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
   if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(closingText(o))L.push(`   Encerramento: ${closingText(o)}`)})}
@@ -454,7 +461,7 @@ async function copyText(text){
   catch{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Resumo copiado.')}
 }
 function card(a){
-  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
+  return `<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${a.people?.length||0} · Veículos: ${a.vehicles?.length||0} · Ocorrências: ${a.occurrences?.length||0}</div><div class="actions3"><button class="secondary small" data-open="${esc(a.id)}">Abrir / editar</button><button class="secondary small" data-copy="${esc(a.id)}">Copiar resumo</button><button class="danger small" data-del="${esc(a.id)}">Excluir</button></div></div>`;
 }
 function bindCards(root){
   root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openForm(load().find(a=>a.id===b.dataset.open)));
@@ -567,24 +574,78 @@ $('save-occurrence').onclick=async()=>{
   toast(session&&!localMode?(ok?'Ocorrência salva e sincronizada.':'Ocorrência salva neste aparelho e aguardando sincronização.'):'Ocorrência salva neste aparelho, sem sincronização.');
 };
 $('delete-occurrence').onclick=()=>deleteOccurrence(editingOccurrenceId,occurrenceActivityId);
+
+const SERVICE_TYPES=['Serviço ordinário','DGEM','Atividade delegada','Outro'];
+function paintServiceChoices(){
+  document.querySelectorAll('[data-service-type]').forEach(b=>b.classList.toggle('selected',b.dataset.serviceType===selectedServiceType));
+  document.querySelectorAll('[data-vehicle-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.vehicleMode===selectedVehicleMode));
+  $('s-prefix-wrap').classList.toggle('hidden',selectedVehicleMode!=='Viatura');
+}
+document.querySelectorAll('[data-service-type]').forEach(b=>b.onclick=()=>{selectedServiceType=b.dataset.serviceType;paintServiceChoices()});
+document.querySelectorAll('[data-vehicle-mode]').forEach(b=>b.onclick=()=>{selectedVehicleMode=b.dataset.vehicleMode;paintServiceChoices()});
+function openService(a){
+  a=a||{};
+  draftActivityBase={neighborhoods:a.neighborhoods||'',pe:a.pe||'',people:a.people||[],vehicles:a.vehicles||[],occurrences:a.occurrences||[],notes:a.notes||''};
+  $('s-id').value=a.id||'';$('s-cloud-id').value=a.cloudId||'';
+  selectedServiceType=SERVICE_TYPES.includes(a.type)?a.type:(a.type==='Serviço'?'Serviço ordinário':'Serviço ordinário');
+  selectedVehicleMode=a.vehicleMode==='POP'?'POP':'Viatura';
+  $('s-date').value=a.date||today();$('s-city').value=a.city||'';$('s-place').value=a.place||'';
+  $('s-start').value=a.start||'';$('s-end').value=a.end||'';$('s-prefix').value=a.vehiclePrefix||'';
+  $('location-service-status').textContent='';
+  $('service-open-activity').classList.toggle('hidden',!a.id);
+  paintServiceChoices();show('service');
+}
+function collectService(){
+  return {
+    ...draftActivityBase,
+    id:$('s-id').value||uid(),cloudId:$('s-cloud-id').value||'',
+    type:selectedServiceType,date:$('s-date').value||today(),
+    city:$('s-city').value.trim(),place:$('s-place').value.trim(),
+    start:$('s-start').value,end:$('s-end').value,
+    vehicleMode:selectedVehicleMode,
+    vehiclePrefix:selectedVehicleMode==='Viatura'?$('s-prefix').value.trim():'',
+    updatedAt:new Date().toISOString()
+  };
+}
+function renderServices(){
+  const box=$('recent-services');if(!box)return;
+  const list=sorted(load()).filter(a=>SERVICE_TYPES.includes(a.type)||a.type==='Serviço'||a.vehicleMode).slice(0,10);
+  box.innerHTML=list.length?list.map(a=>`<div class="item"><b>${esc(a.type)} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-service-open="${esc(a.id)}">Edt</button><button type="button" class="danger small trash" data-service-del="${esc(a.id)}" aria-label="Excluir serviço" title="Excluir serviço">🗑️</button></div></div>`).join(''):'<div class="empty">Nenhum serviço registrado ainda.</div>';
+  box.querySelectorAll('[data-service-open]').forEach(b=>b.onclick=()=>openService(load().find(a=>a.id===b.dataset.serviceOpen)));
+  box.querySelectorAll('[data-service-del]').forEach(b=>b.onclick=()=>deleteActivity(b.dataset.serviceDel));
+}
+$('new-service').onclick=()=>openService();
+$('service-open-activity').onclick=()=>{const a=load().find(x=>x.id===$('s-id').value);if(a)openForm(a)};
+$('save-service').onclick=async()=>{
+  const a=collectService();
+  const ok=await persistActivity(a);
+  $('s-id').value=a.id;$('s-cloud-id').value=a.cloudId||'';
+  $('service-open-activity').classList.remove('hidden');
+  renderServices();
+  toast(session&&!localMode?(ok?'Serviço salvo e sincronizado.':'Serviço salvo neste aparelho e aguardando sincronização.'):'Serviço salvo neste aparelho, sem sincronização.');
+};
 function openForm(a){
   a=a||{id:'',cloudId:'',type:'Atividade delegada',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],occurrences:[],notes:''};
   $('form-title').textContent=a.id?'Editar atividade':'Nova atividade';
   $('f-id').value=a.id||'';$('f-cloud-id').value=a.cloudId||'';
-  $('f-type').value=a.type||'Atividade delegada';$('f-date').value=a.date||today();$('f-start').value=a.start||'';$('f-end').value=a.end||'';
-  $('f-city').value=a.city||'';$('f-place').value=a.place||'';$('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';
+  // Tipo, município, local, horários e viatura/POP ficam na aba Serviço;
+  // aqui eles são apenas preservados ao editar, sem duplicar os campos.
+  draftServiceBase={type:a.type||'Atividade',start:a.start||'',end:a.end||'',city:a.city||'',place:a.place||'',vehicleMode:a.vehicleMode||'',vehiclePrefix:a.vehiclePrefix||''};
+  $('form-service-info').textContent=a.id&&draftServiceBase.type?`Serviço: ${draftServiceBase.type}${draftServiceBase.city?` · ${draftServiceBase.city}`:''}${draftServiceBase.place?` · ${draftServiceBase.place}`:''}. Para alterar tipo, município, local, horários ou viatura/POP, use a aba Serviço.`:'Tipo de serviço, município, local, horários e viatura/POP ficam na aba Serviço.';
+  $('f-date').value=a.date||today();
+  $('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';
   $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
   $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
   draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closing:closingText(o),closingTime:'',closingNote:''}));
-  $('delete-current').classList.toggle('hidden',!a.id);$('location-activity-status').textContent='';
+  $('delete-current').classList.toggle('hidden',!a.id);
   show('form');
 }
 function collect(){
   return {
     id:$('f-id').value||uid(),
     cloudId:$('f-cloud-id').value||'',
-    type:$('f-type').value,date:$('f-date').value||today(),start:$('f-start').value,end:$('f-end').value,
-    city:$('f-city').value.trim(),place:$('f-place').value.trim(),neighborhoods:$('f-neighborhoods').value.trim(),pe:$('f-pe').value.trim(),
+    ...draftServiceBase,
+    date:$('f-date').value||today(),neighborhoods:$('f-neighborhoods').value.trim(),pe:$('f-pe').value.trim(),
     people:[...document.querySelectorAll('.person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
     vehicles:[...document.querySelectorAll('.vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
     occurrences:draftOccurrences.map(o=>({...o})),
@@ -592,7 +653,7 @@ function collect(){
   };
 }
 $('btn-new').onclick=()=>openForm();
-$('btn-location-activity').onclick=()=>useMyLocation({inputId:'f-place',buttonId:'btn-location-activity',statusId:'location-activity-status',cityInputId:'f-city'});
+$('btn-location-service').onclick=()=>useMyLocation({inputId:'s-place',buttonId:'btn-location-service',statusId:'location-service-status',cityInputId:'s-city'});
 $('btn-location-occurrence').onclick=()=>useMyLocation({inputId:'o-address',buttonId:'btn-location-occurrence',statusId:'location-occurrence-status'});
 $('cancel').onclick=()=>show('home');
 $('save').onclick=async()=>{
@@ -712,6 +773,7 @@ async function handleAuthReturn(){
   };
 }
 async function init(){
+  $('s-date').value=today();paintServiceChoices();
   const authReturn=await handleAuthReturn();
   $('config-pending').classList.toggle('hidden',CONFIGURED);
   $('btn-local-mode').classList.toggle('hidden',CONFIGURED);

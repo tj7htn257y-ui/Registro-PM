@@ -24,19 +24,20 @@ button.secondary{background:#1a365a}button:disabled{opacity:.55;cursor:wait}#btn
 .item{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)}
 .item b{font-size:18px}.meta{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px;white-space:pre-wrap}
 .actions{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px}.trash{font-size:20px;line-height:1;padding:10px 0}.actions3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
-nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:100%;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:6}
-nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent)}
+nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:100%;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:6}
+nav button{margin:0;background:#132c4d;padding:14px 4px;font-size:16px}nav button.active{background:var(--accent)}
 .hidden{display:none!important}.toast{position:fixed;left:14px;right:14px;bottom:88px;background:#123d24;border:1px solid #2e9e62;color:#fff;border-radius:12px;padding:13px;text-align:center;z-index:9}
 .authmsg{border-radius:12px;padding:12px;margin:12px 0;line-height:1.45;background:#132c4d;border:1px solid var(--border)}
 .authmsg.error{background:#3d1717;border-color:#8a3434}.authmsg.ok{background:#123d24;border-color:#2e9e62}
 .status{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.45}.warn{border-color:#8a6d2f;background:#33290f;color:#f3dfae}
 .empty{color:var(--muted);text-align:center;padding:24px 10px;line-height:1.5}
+.choice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}.choice button{margin:0;background:#1a365a;border:1px solid var(--border)}.choice button.selected{background:var(--accent);border-color:var(--accent)}
 .locbtn{margin-top:8px}.locstatus{color:var(--muted);font-size:14px;line-height:1.4;margin-top:6px;min-height:0}
 @media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.actions3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.15</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.16</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -65,6 +66,33 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <div id="recent"></div>
 </section>
 
+<section id="view-service" class="hidden">
+<h2>Serviço</h2>
+<input type="hidden" id="s-id"><input type="hidden" id="s-cloud-id">
+<label>Tipo de serviço</label>
+<div class="choice" id="s-type-choice">
+<button type="button" data-service-type="Serviço ordinário">Serviço ordinário</button>
+<button type="button" data-service-type="DGEM">DGEM</button>
+<button type="button" data-service-type="Atividade delegada">Atividade delegada</button>
+<button type="button" data-service-type="Outro">Outro</button>
+</div>
+<label>Data</label><input type="date" id="s-date">
+<label>Cidade / município</label><input id="s-city" placeholder="Cidade">
+<label>Local</label><input id="s-place" placeholder="Local do serviço"><button class="secondary locbtn" id="btn-location-service" type="button">📍 Usar minha localização</button><div class="locstatus" id="location-service-status" role="status"></div>
+<div class="row"><div><label>Horário de início</label><input type="time" id="s-start"></div><div><label>Horário de término</label><input type="time" id="s-end"></div></div>
+<label>Viatura ou POP</label>
+<div class="choice" id="s-vehicle-choice">
+<button type="button" data-vehicle-mode="Viatura">Viatura</button>
+<button type="button" data-vehicle-mode="POP">POP</button>
+</div>
+<div id="s-prefix-wrap"><label>Prefixo da viatura</label><input id="s-prefix" placeholder="Ex.: I-17123"></div>
+<button class="ok" id="save-service" type="button">Salvar serviço</button>
+<button class="secondary hidden" id="service-open-activity" type="button">Abrir abordagens e demais dados</button>
+<button class="secondary" id="new-service" type="button">Limpar para novo serviço</button>
+<h2>Serviços recentes</h2>
+<div id="recent-services"></div>
+</section>
+
 <section id="view-history" class="hidden">
 <h2>Histórico</h2>
 <label>Buscar</label><input id="search" placeholder="Texto, data, tipo ou município">
@@ -74,12 +102,8 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <section id="view-form" class="hidden">
 <h2 id="form-title">Nova atividade</h2>
 <input type="hidden" id="f-id"><input type="hidden" id="f-cloud-id">
-<label>Tipo de atividade</label>
-<select id="f-type"><option>Atividade delegada</option><option>DGEM</option><option>Serviço</option><option>Outro</option></select>
+<div class="notice" id="form-service-info">Tipo de serviço, município, local, horários e viatura/POP ficam na aba Serviço.</div>
 <label>Data</label><input type="date" id="f-date">
-<div class="row"><div><label>Hora início</label><input type="time" id="f-start"></div><div><label>Hora fim</label><input type="time" id="f-end"></div></div>
-<label>Município</label><input id="f-city" placeholder="Município">
-<label>Local / endereço</label><input id="f-place" placeholder="Local ou endereço da atividade"><button class="secondary locbtn" id="btn-location-activity" type="button">📍 Usar minha localização</button><div class="locstatus" id="location-activity-status" role="status"></div>
 <label>Bairros patrulhados</label><textarea id="f-neighborhoods" placeholder="Um por linha ou separados por vírgula"></textarea>
 <label>Ponto de estacionamento (PE)</label><input id="f-pe" placeholder="Local do PE">
 <h3>Pessoas abordadas</h3><div id="people"></div><button class="secondary" id="add-person">+ Adicionar pessoa abordada</button>
@@ -117,11 +141,12 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.15. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.16. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <nav id="main-nav" class="hidden">
 <button data-view="home" class="active">Início</button>
+<button data-view="service">Serviço</button>
 <button data-view="history">Histórico</button>
 <button data-view="backup">Backup</button>
 </nav>
