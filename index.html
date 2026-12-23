@@ -24,8 +24,8 @@ button.secondary{background:#1a365a}button:disabled{opacity:.55;cursor:wait}#btn
 .item{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)}
 .item b{font-size:18px}.meta{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px;white-space:pre-wrap}
 .actions{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px}.trash{font-size:20px;line-height:1;padding:10px 0}.actions3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
-nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:100%;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:6}
-nav button{margin:0;background:#132c4d;padding:14px 4px;font-size:16px}nav button.active{background:var(--accent)}
+nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:100%;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:6}
+nav button{margin:0;background:#132c4d;padding:14px 2px;font-size:15px}nav button.active{background:var(--accent)}
 .hidden{display:none!important}.toast{position:fixed;left:14px;right:14px;bottom:88px;background:#123d24;border:1px solid #2e9e62;color:#fff;border-radius:12px;padding:13px;text-align:center;z-index:9}
 .authmsg{border-radius:12px;padding:12px;margin:12px 0;line-height:1.45;background:#132c4d;border:1px solid var(--border)}
 .authmsg.error{background:#3d1717;border-color:#8a3434}.authmsg.ok{background:#123d24;border-color:#2e9e62}
@@ -93,6 +93,24 @@ nav button{margin:0;background:#132c4d;padding:14px 4px;font-size:16px}nav butto
 <div id="recent-services"></div>
 </section>
 
+<section id="view-inspection" class="hidden">
+<h2>Fiscalização</h2>
+<input type="hidden" id="i-id"><input type="hidden" id="i-cloud-id">
+<label>Data</label><input type="date" id="i-date">
+<label>Local da fiscalização</label><input id="i-place" placeholder="Local da fiscalização"><button class="secondary locbtn" id="btn-location-inspection" type="button">📍 GPS — usar minha localização</button><div class="locstatus" id="location-inspection-status" role="status"></div>
+<h3>Veículos</h3>
+<label>Pesquisar placa no SINESP</label><input id="i-plate-search" placeholder="Digite a placa"><button class="secondary" id="btn-sinesp-inspection-vehicle" type="button">🔎 Pesquisar no SINESP Cidadão</button><div class="locstatus">A placa é copiada para colar em Veículos no SINESP Cidadão.</div>
+<div id="inspection-vehicles"></div><button class="secondary" id="add-inspection-vehicle" type="button">+ Adicionar veículo</button>
+<h3>Abordados</h3>
+<label>Pesquisar abordado no SINESP</label><input id="i-person-search" placeholder="Nome ou RG do abordado"><button class="secondary" id="btn-sinesp-inspection-person" type="button">🔎 Pesquisar no SINESP Cidadão</button><div class="locstatus">O nome/RG é copiado para colar na consulta do SINESP Cidadão.</div>
+<div id="inspection-people"></div><button class="secondary" id="add-inspection-person" type="button">+ Adicionar abordado</button>
+<label>Observações</label><textarea id="i-notes"></textarea>
+<button class="ok" id="save-inspection" type="button">Salvar fiscalização</button>
+<button class="secondary" id="new-inspection" type="button">Limpar para nova fiscalização</button>
+<h2>Fiscalizações recentes</h2>
+<div id="recent-inspections"></div>
+</section>
+
 <section id="view-history" class="hidden">
 <h2>Histórico</h2>
 <label>Buscar</label><input id="search" placeholder="Texto, data, tipo ou município">
@@ -147,6 +165,7 @@ nav button{margin:0;background:#132c4d;padding:14px 4px;font-size:16px}nav butto
 <nav id="main-nav" class="hidden">
 <button data-view="home" class="active">Início</button>
 <button data-view="service">Serviço</button>
+<button data-view="inspection">Fiscalização</button>
 <button data-view="history">Histórico</button>
 <button data-view="backup">Backup</button>
 </nav>

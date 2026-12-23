@@ -29,6 +29,7 @@ let draftServiceBase={};
 let draftActivityBase={};
 let selectedServiceType='Serviço ordinário';
 let selectedVehicleMode='Viatura';
+let draftInspectionBase={};
 
 function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function saveJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
@@ -152,12 +153,13 @@ function useMyLocation({inputId,buttonId,statusId,cityInputId=''}){
 function show(view){
   const allowed=localMode||session;
   if(!allowed)view='auth';
-  ['auth','home','service','history','form','occurrence','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
+  ['auth','home','service','inspection','history','form','occurrence','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
   $('main-nav').classList.toggle('hidden',!allowed);$('btn-sair').classList.toggle('hidden',!allowed);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(view==='home')renderRecent();
   if(view==='history')renderHistory();
   if(view==='service')renderServices();
+  if(view==='inspection')renderInspections();
   updateAccountUi();
   window.scrollTo(0,0);
 }
@@ -624,6 +626,45 @@ $('save-service').onclick=async()=>{
   renderServices();
   toast(session&&!localMode?(ok?'Serviço salvo e sincronizado.':'Serviço salvo neste aparelho e aguardando sincronização.'):'Serviço salvo neste aparelho, sem sincronização.');
 };
+
+function openInspection(a){
+  a=a||{};
+  draftInspectionBase={start:a.start||'',end:a.end||'',city:a.city||'',neighborhoods:a.neighborhoods||'',pe:a.pe||'',occurrences:a.occurrences||[],vehicleMode:a.vehicleMode||'',vehiclePrefix:a.vehiclePrefix||''};
+  $('i-id').value=a.id||'';$('i-cloud-id').value=a.cloudId||'';
+  $('i-date').value=a.date||today();$('i-place').value=a.place||'';$('i-notes').value=a.notes||'';
+  $('i-plate-search').value='';$('i-person-search').value='';$('location-inspection-status').textContent='';
+  $('inspection-vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('inspection-vehicles').appendChild(vehicleBlock(v)));
+  $('inspection-people').innerHTML='';(a.people||[]).forEach(p=>$('inspection-people').appendChild(personBlock(p)));
+  show('inspection');
+}
+function collectInspection(){
+  return {
+    ...draftInspectionBase,
+    id:$('i-id').value||uid(),cloudId:$('i-cloud-id').value||'',
+    type:'Fiscalização',date:$('i-date').value||today(),place:$('i-place').value.trim(),
+    vehicles:[...document.querySelectorAll('#inspection-vehicles .vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
+    people:[...document.querySelectorAll('#inspection-people .person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
+    notes:$('i-notes').value.trim(),updatedAt:new Date().toISOString()
+  };
+}
+function renderInspections(){
+  const box=$('recent-inspections');if(!box)return;
+  const list=sorted(load()).filter(a=>a.type==='Fiscalização').slice(0,10);
+  box.innerHTML=list.length?list.map(a=>`<div class="item"><b>Fiscalização — ${esc(fmtDate(a.date))}</b><div class="meta">${esc(a.place||'')}\nVeículos: ${a.vehicles?.length||0} · Abordados: ${a.people?.length||0}</div><div class="actions"><button type="button" class="secondary small" data-insp-open="${esc(a.id)}">Edt</button><button type="button" class="danger small trash" data-insp-del="${esc(a.id)}" aria-label="Excluir fiscalização" title="Excluir fiscalização">🗑️</button></div></div>`).join(''):'<div class="empty">Nenhuma fiscalização registrada ainda.</div>';
+  box.querySelectorAll('[data-insp-open]').forEach(b=>b.onclick=()=>openInspection(load().find(a=>a.id===b.dataset.inspOpen)));
+  box.querySelectorAll('[data-insp-del]').forEach(b=>b.onclick=()=>deleteActivity(b.dataset.inspDel));
+}
+$('new-inspection').onclick=()=>openInspection();
+$('add-inspection-vehicle').onclick=()=>$('inspection-vehicles').appendChild(vehicleBlock());
+$('add-inspection-person').onclick=()=>$('inspection-people').appendChild(personBlock());
+$('btn-location-inspection').onclick=()=>useMyLocation({inputId:'i-place',buttonId:'btn-location-inspection',statusId:'location-inspection-status'});
+$('save-inspection').onclick=async()=>{
+  const a=collectInspection();
+  const ok=await persistActivity(a);
+  $('i-id').value=a.id;$('i-cloud-id').value=a.cloudId||'';
+  renderInspections();
+  toast(session&&!localMode?(ok?'Fiscalização salva e sincronizada.':'Fiscalização salva neste aparelho e aguardando sincronização.'):'Fiscalização salva neste aparelho, sem sincronização.');
+};
 function openForm(a){
   a=a||{id:'',cloudId:'',type:'Atividade delegada',date:today(),start:'',end:'',city:'',place:'',neighborhoods:'',pe:'',people:[],vehicles:[],occurrences:[],notes:''};
   $('form-title').textContent=a.id?'Editar atividade':'Nova atividade';
@@ -646,8 +687,8 @@ function collect(){
     cloudId:$('f-cloud-id').value||'',
     ...draftServiceBase,
     date:$('f-date').value||today(),neighborhoods:$('f-neighborhoods').value.trim(),pe:$('f-pe').value.trim(),
-    people:[...document.querySelectorAll('.person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
-    vehicles:[...document.querySelectorAll('.vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
+    people:[...document.querySelectorAll('#people .person')].map(d=>({name:d.querySelector('.p-name').value.trim(),rg:d.querySelector('.p-rg').value.trim(),time:d.querySelector('.p-time').value,place:d.querySelector('.p-place').value.trim(),note:d.querySelector('.p-note').value.trim()})).filter(p=>Object.values(p).some(Boolean)),
+    vehicles:[...document.querySelectorAll('#vehicles .vehicle')].map(d=>({plate:d.querySelector('.v-plate').value.trim().toUpperCase(),model:d.querySelector('.v-model').value.trim(),time:d.querySelector('.v-time').value,place:d.querySelector('.v-place').value.trim(),note:d.querySelector('.v-note').value.trim()})).filter(v=>Object.values(v).some(Boolean)),
     occurrences:draftOccurrences.map(o=>({...o})),
     notes:$('f-notes').value.trim(),updatedAt:new Date().toISOString()
   };
@@ -773,7 +814,7 @@ async function handleAuthReturn(){
   };
 }
 async function init(){
-  $('s-date').value=today();paintServiceChoices();
+  $('s-date').value=today();$('i-date').value=today();paintServiceChoices();
   const authReturn=await handleAuthReturn();
   $('config-pending').classList.toggle('hidden',CONFIGURED);
   $('btn-local-mode').classList.toggle('hidden',CONFIGURED);
@@ -820,5 +861,9 @@ if(btnSinespActivity)btnSinespActivity.onclick=()=>{
   const plates=[...document.querySelectorAll('.v-plate')].map(i=>i.value.trim()).filter(Boolean);
   openSinesp(plates[plates.length-1]||'');
 };
+const btnSinespInspVehicle=document.getElementById('btn-sinesp-inspection-vehicle');
+if(btnSinespInspVehicle)btnSinespInspVehicle.onclick=()=>openSinesp(document.getElementById('i-plate-search').value);
+const btnSinespInspPerson=document.getElementById('btn-sinesp-inspection-person');
+if(btnSinespInspPerson)btnSinespInspPerson.onclick=()=>openSinesp(document.getElementById('i-person-search').value);
 const btnSinespOccurrence=document.getElementById('btn-sinesp-occurrence');
 if(btnSinespOccurrence)btnSinespOccurrence.onclick=()=>openSinesp('');
