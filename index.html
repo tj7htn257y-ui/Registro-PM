@@ -36,7 +36,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.14</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.15</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -83,7 +83,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Bairros patrulhados</label><textarea id="f-neighborhoods" placeholder="Um por linha ou separados por vírgula"></textarea>
 <label>Ponto de estacionamento (PE)</label><input id="f-pe" placeholder="Local do PE">
 <h3>Pessoas abordadas</h3><div id="people"></div><button class="secondary" id="add-person">+ Adicionar pessoa abordada</button>
-<h3>Veículos abordados</h3><div id="vehicles"></div><button class="secondary" id="add-vehicle">+ Adicionar veículo abordado</button>
+<h3>Veículos abordados</h3><div id="vehicles"></div><button class="secondary" id="add-vehicle">+ Adicionar veículo abordado</button><button class="secondary" id="btn-sinesp-activity" type="button">🔎 Consultar placa no SINESP Cidadão</button><div class="locstatus">Abre o aplicativo oficial SINESP Cidadão. Se houver placa digitada acima, ela é copiada para colar na consulta.</div>
 <label>Observações / ocorrências</label><textarea id="f-notes"></textarea>
 <button class="ok" id="save">Salvar atividade</button>
 <button class="secondary" id="copy-current">Copiar resumo desta atividade</button>
@@ -98,7 +98,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Codificada</label><input id="o-coded" placeholder="Código ou natureza da ocorrência">
 <label>Endereço</label><input id="o-address" placeholder="Rua, número, bairro"><button class="secondary locbtn" id="btn-location-occurrence" type="button">📍 Usar minha localização</button><div class="locstatus" id="location-occurrence-status" role="status"></div>
 <label>Contatos</label><textarea id="o-contacts" placeholder="Nome e telefone, um por linha"></textarea>
-<label>Encerramento</label><input id="o-closing" placeholder="Ex.: 22:15 ou texto livre do encerramento">
+<label>Encerramento</label><input id="o-closing" placeholder="Ex.: 22:15 ou texto livre do encerramento"><button class="secondary" id="btn-sinesp-occurrence" type="button">🔎 Consultar placa no SINESP Cidadão</button><div class="locstatus">Abre o aplicativo oficial SINESP Cidadão para consultar a placa em Veículos.</div>
 <button class="ok" id="save-occurrence" type="button">Salvar ocorrência</button>
 <button class="danger trash hidden" id="delete-occurrence" type="button" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button>
 <button class="secondary" id="cancel-occurrence" type="button">Voltar sem salvar</button>
@@ -117,7 +117,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.14. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.15. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <nav id="main-nav" class="hidden">

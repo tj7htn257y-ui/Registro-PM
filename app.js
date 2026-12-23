@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.14';
+const VERSION='1.15';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -732,3 +732,31 @@ async function init(){
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 init();
+
+// SINESP Cidadão: a consulta oficial de placa é pelo aplicativo móvel
+// (página do serviço no gov.br). Não há site oficial de consulta nem
+// parâmetro de placa; o botão abre a loja oficial do aparelho e, na
+// atividade, copia a última placa digitada para colar na consulta.
+function openSinesp(plate){
+  const ua=navigator.userAgent||'';
+  const url=/iPhone|iPad|iPod/i.test(ua)
+    ?'https://apps.apple.com/br/app/sinesp-cidad%C3%A3o/id768157962'
+    :/Android/i.test(ua)
+      ?'https://play.google.com/store/apps/details?id=br.gov.sinesp.cidadao.android'
+      :'https://www.gov.br/pt-br/servicos/consultar-veiculo?id=7632&origem=servico';
+  const clean=(plate||'').trim().toUpperCase();
+  if(clean&&navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(clean).catch(()=>{});
+    toast(`Placa ${clean} copiada. Cole em Veículos no SINESP Cidadão.`);
+  }else{
+    toast('Abrindo o SINESP Cidadão. Toque em Veículos e digite a placa.');
+  }
+  window.open(url,'_blank','noopener');
+}
+const btnSinespActivity=document.getElementById('btn-sinesp-activity');
+if(btnSinespActivity)btnSinespActivity.onclick=()=>{
+  const plates=[...document.querySelectorAll('.v-plate')].map(i=>i.value.trim()).filter(Boolean);
+  openSinesp(plates[plates.length-1]||'');
+};
+const btnSinespOccurrence=document.getElementById('btn-sinesp-occurrence');
+if(btnSinespOccurrence)btnSinespOccurrence.onclick=()=>openSinesp('');
