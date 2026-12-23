@@ -1,6 +1,7 @@
 'use strict';
 
-const VERSION='1.4';
+const VERSION='1.8';
+const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
 const LOCAL_MODE_KEY='registro-pm-v1-modo-local-temporario';
@@ -154,8 +155,19 @@ async function login(email,password){
   },false);
   if(!storeSession(data))throw new Error('Não foi possível iniciar a sessão. Tente novamente.');
 }
+function authRedirectUrl(){
+  const host=window.location.hostname;
+  if(host==='localhost'||host==='127.0.0.1'||host==='[::1]'){
+    return `${window.location.origin}${window.location.pathname}`;
+  }
+  if(host==='tj7htn257y-ui.github.io')return APP_URL;
+  return new URL('./',window.location.href).href;
+}
 async function signup(email,password){
-  const data=await api('/auth/v1/signup',{
+  // A API Auth REST usa redirect_to na query para o link de confirmação.
+  // Sem isso, o Supabase usa a Site URL do projeto (raiz do GitHub Pages).
+  const redirectTo=encodeURIComponent(authRedirectUrl());
+  const data=await api(`/auth/v1/signup?redirect_to=${redirectTo}`,{
     method:'POST',body:JSON.stringify({email,password})
   },false);
   if(data?.access_token&&storeSession(data))return 'active';
@@ -457,7 +469,64 @@ $('import').onclick=async()=>{
   }catch{alert('Arquivo de backup inválido.')}
 };
 
-function init(){
+async function handleAuthReturn(){
+  const query=new URLSearchParams(window.location.search);
+  const hash=new URLSearchParams(window.location.hash.replace(/^#/,''));
+  const get=name=>hash.get(name)||query.get(name)||'';
+  const type=get('type');
+  const accessToken=get('access_token');
+  const error=get('error')||get('error_code');
+  const errorDescription=get('error_description');
+  if(!type&&!accessToken&&!error&&!errorDescription)return null;
+
+  // Remove tokens/erros da barra de endereço e do histórico imediatamente.
+  window.history.replaceState({},document.title,window.location.pathname);
+
+  if(error||errorDescription){
+    const detail=String(errorDescription||error).replace(/\+/g,' ');
+    const expired=/expired|invalid|otp/i.test(detail);
+    return {
+      ok:false,
+      message:expired
+        ?'Este link de confirmação expirou ou já foi usado. Se você já confirmou o e-mail, toque em Entrar na minha conta. Se ainda não confirmou, crie a conta novamente com o mesmo e-mail para receber outro link.'
+        :'Não foi possível concluir a confirmação pelo link. Se você já confirmou o e-mail, toque em Entrar na minha conta; se não, tente criar a conta novamente com o mesmo e-mail.'
+    };
+  }
+
+  if(accessToken&&CONFIGURED){
+    try{
+      const user=await api('/auth/v1/user',{
+        method:'GET',headers:{Authorization:`Bearer ${accessToken}`}
+      },false);
+      const stored=storeSession({
+        access_token:accessToken,
+        refresh_token:get('refresh_token'),
+        expires_at:Number(get('expires_at'))||undefined,
+        expires_in:Number(get('expires_in'))||undefined,
+        user
+      });
+      if(stored){
+        return {
+          ok:true,
+          message:type==='recovery'
+            ?'Link de recuperação reconhecido e conta conectada. Por segurança, continue usando sua senha atual ou peça uma nova recuperação se precisar trocá-la.'
+            :'E-mail confirmado e conta conectada.'
+        };
+      }
+    }catch{
+      // A confirmação pode ter funcionado mesmo se a sessão do link não abrir.
+    }
+  }
+
+  return {
+    ok:true,
+    message:type==='recovery'
+      ?'Link de recuperação reconhecido. Toque em Entrar na minha conta para continuar.'
+      :'E-mail confirmado. Agora toque em Entrar na minha conta com seu e-mail e senha.'
+  };
+}
+async function init(){
+  const authReturn=await handleAuthReturn();
   $('config-pending').classList.toggle('hidden',CONFIGURED);
   $('btn-local-mode').classList.toggle('hidden',CONFIGURED);
   if(!CONFIGURED){
@@ -467,9 +536,12 @@ function init(){
   }
   localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
   if(session?.access_token&&session?.user?.id){
-    show('home');syncNow();
+    show('home');
+    if(authReturn?.message)toast(authReturn.message);
+    syncNow();
   }else{
     session=null;localStorage.removeItem(SESSION_KEY);show('auth');
+    if(authReturn?.message)authMessage(authReturn.message,authReturn.ok?'ok':'error');
   }
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

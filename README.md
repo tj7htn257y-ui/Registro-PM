@@ -6,7 +6,7 @@ Este é um registro pessoal. Não é aplicativo oficial da Polícia Militar e n�
 
 ## Versão
 
-v1.7 — Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
+v1.8 — retorno da confirmação de e-mail corrigido para a URL do Registro PM; Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
 
 ## Como funciona
 
