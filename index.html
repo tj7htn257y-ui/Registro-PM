@@ -53,7 +53,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.23</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.24</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -89,8 +89,6 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button class="ok" id="btn-day-pdf" type="button">Gerar PDF do dia</button>
 <div class="locstatus">Abre a tela de impressão do iPhone: toque em Compartilhar e depois em Salvar em Arquivos para guardar o PDF.</div>
 </div>
-<button id="btn-new">+ Nova atividade</button>
-<button class="secondary" id="btn-new-occurrence" type="button">+ Nova ocorrência</button>
 <h2>Ocorrências recentes</h2>
 <div id="recent-occurrences"></div>
 <h2>Atividades recentes</h2>
@@ -99,6 +97,8 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 
 <section id="view-service" class="hidden">
 <h2>Serviço</h2>
+<button id="btn-new">+ Nova atividade</button>
+<button class="secondary" id="btn-new-occurrence" type="button">+ Nova ocorrência</button>
 <input type="hidden" id="s-id"><input type="hidden" id="s-cloud-id">
 <label>Tipo de serviço</label>
 <div class="choice" id="s-type-choice">
@@ -192,7 +192,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.23. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.24. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <section id="print-report" aria-hidden="true"></section>
