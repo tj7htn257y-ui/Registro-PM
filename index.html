@@ -20,7 +20,7 @@ label{display:block;margin:12px 0 6px;color:var(--muted);font-size:15px}
 input,select,textarea{display:block;width:100%;max-width:100%;min-width:0;padding:13px;border-radius:10px;border:1px solid var(--border);background:#081426;color:var(--text);font-size:17px}
 textarea{min-height:88px;resize:vertical}input[type=date],input[type=time]{text-align:center;-webkit-appearance:none;appearance:none;min-height:52px}input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0 auto}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;max-width:100%}.row>*{min-width:0;max-width:100%}
 button{min-width:0;max-width:100%;border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:650;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin:8px 0}
-button.secondary{background:#1a365a}button.danger{background:var(--danger)}button.ok{background:var(--ok)}button.small{padding:10px 12px;font-size:15px;width:auto}
+button.secondary{background:#1a365a}button:disabled{opacity:.55;cursor:wait}#btn-sync-cloud{background:var(--ok)}button.danger{background:var(--danger)}button.ok{background:var(--ok)}button.small{padding:10px 12px;font-size:15px;width:auto}
 .item{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)}
 .item b{font-size:18px}.meta{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px;white-space:pre-wrap}
 .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.actions3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -35,7 +35,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.8</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.9</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -55,6 +55,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <section id="view-home" class="hidden">
 <div class="notice" id="home-notice">Aplicativo pessoal de registro. Não é aplicativo oficial da Polícia Militar.</div>
 <div class="status" id="sync-status"></div>
+<button id="btn-sync-cloud" type="button">Sincronizar na nuvem</button>
 <button id="btn-new">+ Nova atividade</button>
 <h2>Atividades recentes</h2>
 <div id="recent"></div>
@@ -90,7 +91,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <h2>Conta e sincronização</h2>
 <div class="notice" id="account-notice">Conta não conectada.</div>
 <div class="status" id="account-status"></div>
-<button id="sync-now">Sincronizar agora</button>
+<button id="sync-now" type="button">Sincronizar na nuvem</button>
 <button class="secondary hidden" id="migrate-local">Enviar registros deste aparelho para minha conta</button>
 <button class="secondary" id="logout">Sair da conta</button>
 <h2>Backup</h2>
@@ -99,7 +100,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.8. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.9. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <nav id="main-nav" class="hidden">

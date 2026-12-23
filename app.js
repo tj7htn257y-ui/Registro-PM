@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.8';
+const VERSION='1.9';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -279,11 +279,18 @@ function mergeCloudRows(rows){
   }
   saveAll(merged);
 }
+function setSyncButtons(busy){
+  ['btn-sync-cloud','sync-now'].forEach(id=>{
+    const b=$(id);if(!b)return;
+    b.disabled=busy;
+    b.textContent=busy?'Sincronizando...':'Sincronizar na nuvem';
+  });
+}
 async function syncNow(){
-  if(localMode){setSyncStatus('Sem sincronização neste modo.');return false}
-  if(!CONFIGURED||!session)return false;
+  if(localMode){setSyncStatus('Sem sincronização neste modo. Entre na sua conta para sincronizar na nuvem.');toast('Entre na sua conta para sincronizar na nuvem.');return false}
+  if(!CONFIGURED||!session){setSyncStatus('Entre na sua conta para sincronizar na nuvem.');toast('Entre na sua conta para sincronizar na nuvem.');return false}
   if(syncing)return false;
-  syncing=true;setSyncStatus('Sincronizando...');
+  syncing=true;setSyncButtons(true);setSyncStatus('Sincronizando...');
   try{
     await refreshSessionIfNeeded();
     await flushQueue();
@@ -296,9 +303,10 @@ async function syncNow(){
     const pending=loadQueue().length;
     setSyncStatus(`Falha na sincronização: ${err.message}${pending?` ${pending} alteração(ões) continuam aguardando neste aparelho.`:''}`);
     return false;
-  }finally{syncing=false;updateAccountUi()}
+  }finally{syncing=false;setSyncButtons(false);updateAccountUi()}
 }
 $('sync-now').onclick=()=>syncNow();
+$('btn-sync-cloud').onclick=()=>syncNow();
 window.addEventListener('online',()=>{if(session&&!localMode)syncNow()});
 $('migrate-local').onclick=async()=>{
   if(!session||localMode)return;
