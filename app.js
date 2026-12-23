@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.2';
+const VERSION='1.4';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
 const LOCAL_MODE_KEY='registro-pm-v1-modo-local-temporario';
@@ -78,7 +78,7 @@ function show(view){
   const allowed=localMode||session;
   if(!allowed)view='auth';
   ['auth','home','history','form','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
-  $('main-nav').classList.toggle('hidden',!allowed);
+  $('main-nav').classList.toggle('hidden',!allowed);$('btn-sair').classList.toggle('hidden',!allowed);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(view==='home')renderRecent();
   if(view==='history')renderHistory();
@@ -199,19 +199,23 @@ $('btn-local-mode').onclick=()=>{
   localMode=true;localStorage.setItem(LOCAL_MODE_KEY,'1');authMessage('');show('home');
   toast('Modo local temporário, sem sincronização.');
 };
-$('logout').onclick=async()=>{
+async function sair(){
   if(localMode){
-    localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);show('auth');return;
+    localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
+    show('auth');authMessage('Você saiu. Seus registros continuam salvos neste aparelho. Toque em Abrir Registro PM para voltar.','ok');
+    return;
   }
   const oldSession=session;
   session=null;localStorage.removeItem(SESSION_KEY);
-  show('auth');authMessage('Você saiu da conta. Os registros da nuvem não aparecem sem entrar novamente.','ok');
+  show('auth');authMessage('Você saiu da conta. Seus registros continuam salvos e não aparecem sem entrar novamente.','ok');
   if(CONFIGURED&&oldSession?.access_token){
     try{
       await fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${oldSession.access_token}`}});
     }catch{}
   }
-};
+}
+$('logout').onclick=sair;
+$('btn-sair').onclick=sair;
 
 function enqueue(op){
   if(!session||localMode)return;

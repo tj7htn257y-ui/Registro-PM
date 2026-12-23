@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0b1f3a">
 <title>Registro PM</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="https://placehold.co/192x192/0b1f3a/f2f6fc/png?text=PM">
+<link rel="apple-touch-icon" sizes="180x180" href="https://placehold.co/180x180/0b1f3a/f2f6fc/png?text=PM">
 <style>
 :root{--bg:#081426;--card:#10243f;--card2:#0d1d33;--text:#f2f6fc;--muted:#a9bdd4;--accent:#2f7de1;--accent2:#1b5fb8;--danger:#d9534f;--ok:#2e9e62;--border:#24466e}
 *{box-sizing:border-box}html,body{width:100%;max-width:100%;overflow-x:hidden}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px}
-header{position:sticky;top:0;width:100%;max-width:100%;background:#0b1f3a;padding:14px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--border);z-index:5;overflow:hidden}header h1,header .sub{max-width:732px;margin-left:auto;margin-right:auto}
+header{position:sticky;top:0;width:100%;max-width:100%;background:#0b1f3a;padding:14px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--border);z-index:5;overflow:hidden}header .headrow{max-width:732px;margin:0 auto;display:flex;align-items:center;gap:12px}header .headtext{flex:1;min-width:0}#btn-sair{width:auto;margin:0;padding:10px 18px;background:#1a365a;border:1px solid var(--border);flex:none}
 h1{margin:0;font-size:24px}h2{font-size:20px;margin:18px 0 10px}h3{font-size:17px;margin:14px 0 8px}
 .sub{color:var(--muted);font-size:14px;margin-top:3px}.wrap{width:100%;max-width:760px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right)) 96px max(14px,env(safe-area-inset-left));overflow:hidden}
 section,.card,.item,.notice{max-width:100%;min-width:0}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0}
@@ -35,7 +35,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 </style>
 </head>
 <body>
-<header><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.4</div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.4</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -48,7 +48,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <button class="ok" id="btn-login" type="submit">Entrar na minha conta</button>
 <button class="secondary" id="btn-signup" type="button">Criar conta</button>
 </form>
-<button class="secondary hidden" id="btn-local-mode" type="button">Usar modo local temporário</button>
+<button class="ok hidden" id="btn-local-mode" type="button">Abrir Registro PM</button><div class="notice">Sair não apaga nada: seus registros continuam salvos neste aparelho.</div>
 <div class="notice">Sem entrar na conta, os registros da nuvem não aparecem. Dados de pessoas abordadas ficam somente na conta do usuário, protegidos pelas regras de acesso do Supabase.</div>
 </section>
 
