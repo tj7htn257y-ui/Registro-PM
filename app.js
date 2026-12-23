@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.1';
+const VERSION='1.2';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
 const LOCAL_MODE_KEY='registro-pm-v1-modo-local-temporario';

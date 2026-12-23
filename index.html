@@ -9,32 +9,32 @@
 <link rel="icon" href="icons/icon.svg">
 <style>
 :root{--bg:#081426;--card:#10243f;--card2:#0d1d33;--text:#f2f6fc;--muted:#a9bdd4;--accent:#2f7de1;--accent2:#1b5fb8;--danger:#d9534f;--ok:#2e9e62;--border:#24466e}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px}
-header{position:sticky;top:0;background:#0b1f3a;padding:14px 16px 10px;border-bottom:1px solid var(--border);z-index:5}
+*{box-sizing:border-box}html,body{width:100%;max-width:100%;overflow-x:hidden}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px}
+header{position:sticky;top:0;width:100%;max-width:100%;background:#0b1f3a;padding:14px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--border);z-index:5;overflow:hidden}header h1,header .sub{max-width:732px;margin-left:auto;margin-right:auto}
 h1{margin:0;font-size:24px}h2{font-size:20px;margin:18px 0 10px}h3{font-size:17px;margin:14px 0 8px}
-.sub{color:var(--muted);font-size:14px;margin-top:3px}.wrap{max-width:760px;margin:0 auto;padding:14px 14px 96px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0}
+.sub{color:var(--muted);font-size:14px;margin-top:3px}.wrap{width:100%;max-width:760px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right)) 96px max(14px,env(safe-area-inset-left));overflow:hidden}
+section,.card,.item,.notice{max-width:100%;min-width:0}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0}
 .notice{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:15px;line-height:1.45}
 label{display:block;margin:12px 0 6px;color:var(--muted);font-size:15px}
-input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--border);background:#081426;color:var(--text);font-size:17px}
-textarea{min-height:88px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:650;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin:8px 0}
+input,select,textarea{display:block;width:100%;max-width:100%;min-width:0;padding:13px;border-radius:10px;border:1px solid var(--border);background:#081426;color:var(--text);font-size:17px}
+textarea{min-height:88px;resize:vertical}input[type=date],input[type=time]{text-align:center;-webkit-appearance:none;appearance:none;min-height:52px}input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0 auto}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;max-width:100%}.row>*{min-width:0;max-width:100%}
+button{min-width:0;max-width:100%;border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:650;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin:8px 0}
 button.secondary{background:#1a365a}button.danger{background:var(--danger)}button.ok{background:var(--ok)}button.small{padding:10px 12px;font-size:15px;width:auto}
 .item{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)}
 .item b{font-size:18px}.meta{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px;white-space:pre-wrap}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-nav{position:fixed;left:0;right:0;bottom:0;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:6}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.actions3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:100%;background:#0b1f3a;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:6}
 nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent)}
 .hidden{display:none!important}.toast{position:fixed;left:14px;right:14px;bottom:88px;background:#123d24;border:1px solid #2e9e62;color:#fff;border-radius:12px;padding:13px;text-align:center;z-index:9}
 .authmsg{border-radius:12px;padding:12px;margin:12px 0;line-height:1.45;background:#132c4d;border:1px solid var(--border)}
 .authmsg.error{background:#3d1717;border-color:#8a3434}.authmsg.ok{background:#123d24;border-color:#2e9e62}
 .status{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.45}.warn{border-color:#8a6d2f;background:#33290f;color:#f3dfae}
 .empty{color:var(--muted);text-align:center;padding:24px 10px;line-height:1.5}
-@media(max-width:520px){.row{grid-template-columns:1fr 1fr}.actions3{grid-template-columns:1fr}}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.actions3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.1</div></header>
+<header><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.2</div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -98,7 +98,7 @@ nav button{margin:0;background:#132c4d}nav button.active{background:var(--accent
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.1. Registro pessoal com login e sincronização na conta do usuário quando o Supabase estiver configurado. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.2. Registro pessoal com login e sincronização na conta do usuário quando o Supabase estiver configurado. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <nav id="main-nav" class="hidden">

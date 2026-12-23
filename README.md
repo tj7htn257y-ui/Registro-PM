@@ -6,7 +6,7 @@ Este é um registro pessoal. Não é aplicativo oficial da Polícia Militar e n�
 
 ## Versão
 
-v1.1 — preparada para login e sincronização com Supabase.
+v1.2 — quadros ajustados no celular (hora início/fim sem sobreposição, cabeçalho e campos contidos nas margens); preparada para login e sincronização com Supabase.
 
 ## Como funciona
 
