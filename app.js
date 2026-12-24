@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.33';
+const VERSION='1.34';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -168,7 +168,7 @@ function useMyLocation({inputId,buttonId,statusId,cityInputId=''}){
 function show(view){
   const allowed=localMode||session;
   if(!allowed)view='auth';
-  ['auth','home','service','inspection','history','form','occurrence','backup'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
+  ['auth','home','service','inspection','history','form','occurrence','backup','delete-account'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
   $('main-nav').classList.toggle('hidden',!allowed);$('btn-sair').classList.toggle('hidden',!allowed);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(view==='home')renderRecent();
@@ -324,6 +324,110 @@ async function sair(){
 $('logout').onclick=sair;
 $('btn-sair').onclick=sair;
 
+// Exclusão de conta: confirmação forte (senha conferida de novo no
+// Supabase + digitar EXCLUIR + confirmação final). Apaga somente os
+// registros do próprio usuário (RLS auth.uid() = user_id) e os dados
+// locais deste aparelho. O login no Supabase só some se a função
+// registro_pm_excluir_minha_conta estiver instalada no projeto (ver
+// excluir-conta-supabase.sql); sem ela, o fluxo avisa o passo final
+// sem prometer que o login foi apagado.
+let deletingAccount=false;
+function deleteAccountMessage(msg,type=''){
+  const box=$('delete-account-message');box.textContent=msg||'';
+  box.className=`authmsg ${type}`.trim();box.classList.toggle('hidden',!msg);
+}
+function updateDeleteAccountButton(){
+  const ok=!deletingAccount&&$('delete-account-password').value.length>0
+    &&$('delete-account-confirm').value.trim()==='EXCLUIR';
+  $('btn-delete-account').disabled=!ok;
+}
+function openDeleteAccount(){
+  if(localMode||!session||!CONFIGURED){
+    show('auth');
+    authMessage('Para excluir a conta, entre primeiro na sua conta e depois toque em Excluir conta no rodapé da página inicial.','error');
+    return;
+  }
+  $('delete-account-email').textContent=session.user?.email||'';
+  $('delete-account-password').value='';$('delete-account-confirm').value='';
+  deleteAccountMessage('');updateDeleteAccountButton();
+  show('delete-account');
+}
+async function deleteAccount(){
+  if(deletingAccount)return;
+  if(localMode||!session||!CONFIGURED){openDeleteAccount();return}
+  const email=session.user?.email||'';
+  const uid=userId();
+  const password=$('delete-account-password').value;
+  if(!password||$('delete-account-confirm').value.trim()!=='EXCLUIR'){
+    deleteAccountMessage('Digite sua senha e a palavra EXCLUIR para confirmar.','error');return;
+  }
+  if(syncing){
+    deleteAccountMessage('Aguarde a sincronização terminar e tente de novo. Nada foi apagado.','error');return;
+  }
+  if(!confirm(`Excluir a conta ${email} e todos os registros dela? Não dá para desfazer.`))return;
+  deletingAccount=true;updateDeleteAccountButton();
+  $('btn-delete-account').textContent='Excluindo...';
+  $('cancel-delete-account').disabled=true;
+  $('delete-account-password').disabled=true;$('delete-account-confirm').disabled=true;
+  let phase='senha';
+  try{
+    // Confere a senha de novo: se estiver errada, nada é apagado.
+    await login(email,password);
+    if(userId()!==uid)throw new Error('A conta conferida não é a conta conectada. Nada foi apagado.');
+    phase='registros';
+    await api(`/rest/v1/registro_pm_atividades?user_id=eq.${encodeURIComponent(uid)}`,{
+      method:'DELETE',headers:{Prefer:'return=minimal'}
+    });
+    phase='verificacao';
+    const remaining=await api('/rest/v1/registro_pm_atividades?select=id&limit=1',{method:'GET'});
+    if(Array.isArray(remaining)&&remaining.length){
+      throw new Error('Ainda restam registros na nuvem. Os dados deste aparelho foram mantidos; tente excluir de novo.');
+    }
+    // Tenta apagar também o login, se a função estiver instalada.
+    let loginDeleted=false;
+    try{
+      await api('/rest/v1/rpc/registro_pm_excluir_minha_conta',{method:'POST',body:'{}'});
+      loginDeleted=true;
+    }catch{loginDeleted=false}
+    // Dados locais deste aparelho: conta, fila, sessão e registros locais.
+    localStorage.removeItem(accountKey());
+    localStorage.removeItem(queueKey());
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(LOCAL_KEY);
+    localStorage.removeItem(LOCAL_MODE_KEY);
+    session=null;localMode=false;
+    $('delete-account-password').value='';$('delete-account-confirm').value='';
+    $('auth-email').value='';$('auth-password').value='';
+    if(window.location.hash==='#excluir-conta')window.history.replaceState({},document.title,window.location.pathname);
+    show('auth');
+    if(loginDeleted){
+      authMessage('Conta excluída: registros da nuvem, dados deste aparelho e login foram apagados.','ok');
+    }else{
+      authMessage('Seus registros foram excluídos da nuvem e deste aparelho. O login (e-mail e senha) ainda pode existir no Supabase, sem nenhum registro: para apagar também o login, peça ao desenvolvedor pelo e-mail wandrevs3@gmail.com. Se entrar de novo, a conta estará vazia.','warn');
+    }
+    toast('Registros excluídos.');
+  }catch(err){
+    const prefix=phase==='senha'
+      ?'Senha não conferida. Nenhum registro foi apagado. '
+      :phase==='registros'
+        ?'Não consegui apagar os registros na nuvem. Nenhum dado deste aparelho foi apagado. '
+        :'';
+    deleteAccountMessage(prefix+(err?.message||'Tente novamente.'),'error');
+  }finally{
+    deletingAccount=false;
+    $('btn-delete-account').textContent='Excluir minha conta e meus registros';
+    $('cancel-delete-account').disabled=false;
+    $('delete-account-password').disabled=false;$('delete-account-confirm').disabled=false;
+    updateDeleteAccountButton();
+  }
+}
+$('footer-delete-account').onclick=e=>{e.preventDefault();openDeleteAccount()};
+$('open-delete-account').onclick=openDeleteAccount;
+$('cancel-delete-account').onclick=()=>show('home');
+$('btn-delete-account').onclick=deleteAccount;
+$('delete-account-password').addEventListener('input',updateDeleteAccountButton);
+$('delete-account-confirm').addEventListener('input',updateDeleteAccountButton);
+
 function enqueue(op){
   if(!session||localMode)return;
   let q=loadQueue();
@@ -401,6 +505,7 @@ function setSyncButtons(busy){
   });
 }
 async function syncNow(){
+  if(deletingAccount)return false;
   if(localMode){setSyncStatus('Sem sincronização neste modo. Entre na sua conta para sincronizar na nuvem.');toast('Entre na sua conta para sincronizar na nuvem.');return false}
   if(!CONFIGURED||!session){setSyncStatus('Entre na sua conta para sincronizar na nuvem.');toast('Entre na sua conta para sincronizar na nuvem.');return false}
   if(syncing)return false;
@@ -1059,10 +1164,12 @@ async function init(){
   if(session?.access_token&&session?.user?.id){
     show('home');
     if(authReturn?.message)toast(authReturn.message);
+    if(window.location.hash==='#excluir-conta'){openDeleteAccount();return}
     syncNow();
   }else{
     session=null;localStorage.removeItem(SESSION_KEY);show('auth');
-    if(authReturn?.message)authMessage(authReturn.message,authReturn.ok?'ok':'error');
+    if(window.location.hash==='#excluir-conta')authMessage('Para excluir a conta, entre primeiro na sua conta e depois toque em Excluir conta no rodapé da página inicial.','error');
+    else if(authReturn?.message)authMessage(authReturn.message,authReturn.ok?'ok':'error');
   }
 }
 if('serviceWorker' in navigator){

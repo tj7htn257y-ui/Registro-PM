@@ -56,11 +56,11 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
   #print-report .meta{color:#333;font-size:13px}
   #print-report .empty{color:#555;text-align:left;padding:6px 0}
 }
-.app-footer{text-align:center;color:#9fb3c8;font-size:13px;padding:18px 12px 90px}.print-footer{margin-top:24px;padding-top:10px;border-top:1px solid #999;text-align:center;font-size:12px;color:#444}
+.app-footer{text-align:center;color:#9fb3c8;font-size:13px;line-height:1.6;padding:22px 12px 8px}.app-footer a{color:#cfe2f7}.print-footer{margin-top:24px;padding-top:10px;border-top:1px solid #999;text-align:center;font-size:12px;color:#444}
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.33</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.34</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -99,6 +99,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <div id="recent-occurrences"></div>
 <h2>Atividades recentes</h2>
 <div id="recent"></div>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" id="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-service" class="hidden">
@@ -194,15 +195,26 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button id="sync-now" type="button">Sincronizar na nuvem</button>
 <button class="secondary hidden" id="migrate-local">Enviar registros deste aparelho para minha conta</button>
 <button class="secondary" id="logout">Sair da conta</button>
+<button class="danger" id="open-delete-account" type="button">Excluir conta</button>
 <h2>Backup</h2>
 <div class="notice">Mesmo com sincronização, exporte um backup de vez em quando e guarde em local seguro. No modo local temporário não há sincronização: se apagar os dados do navegador ou trocar de aparelho, os registros locais somem.</div>
 <button id="export">Exportar backup (JSON)</button>
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.33. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.34. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Para excluir a conta, use Excluir conta no rodapé da página inicial (Início) ou o botão acima; sair da conta não apaga os registros da nuvem.</div>
 </section>
-<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos</footer>
+
+<section id="view-delete-account" class="hidden">
+<h2>Excluir conta</h2>
+<div class="notice warn"><b>Isso apaga seus registros e não dá para desfazer.</b><br>Serão apagados: os registros da sua conta na nuvem e os dados deste aparelho (registros da conta, fila de sincronização, sessão e registros locais ainda não enviados). Exporte um backup antes, se quiser guardar uma cópia.<br><br>O login (e-mail e senha) fica no Supabase e pode ser o mesmo usado em outro aplicativo do desenvolvedor. O aplicativo tenta apagar também esse login; se a função de exclusão de login não estiver instalada no Supabase, o login continua existindo sem nenhum registro, e o passo final é pedir ao desenvolvedor que apague o login. Nesse caso, entrar de novo só mostra uma conta vazia.</div>
+<div id="delete-account-message" class="authmsg hidden" role="status"></div>
+<label>Conta</label><div class="notice" id="delete-account-email"></div>
+<label>Digite sua senha</label><input id="delete-account-password" type="password" autocomplete="current-password" placeholder="Sua senha">
+<label>Digite EXCLUIR para confirmar</label><input id="delete-account-confirm" type="text" autocomplete="off" autocapitalize="characters" placeholder="EXCLUIR">
+<button class="danger" id="btn-delete-account" type="button" disabled>Excluir minha conta e meus registros</button>
+<button class="secondary" id="cancel-delete-account" type="button">Cancelar e voltar</button>
+</section>
 </main>
 <section id="print-report" aria-hidden="true"></section>
 <nav id="main-nav" class="hidden">

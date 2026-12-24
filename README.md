@@ -6,7 +6,7 @@ Este é um registro pessoal. Não é aplicativo oficial da Polícia Militar e n�
 
 ## Versão
 
-v1.11 — campos da ocorrência na ordem correta do Wandre: número ocorrência, codificada, endereço, contatos e encerramento, na tela, na lista e no resumo copiável. v1.10 — dentro de Nova atividade, botão Nova ocorrência abre tela própria; pode ter várias ocorrências por atividade, editar/excluir com confirmação, entra no resumo copiável e sincroniza junto da atividade. v1.9 — botão visível Sincronizar na nuvem na tela inicial (força envio da fila e download da conta). v1.8 — retorno da confirmação de e-mail corrigido para a URL do Registro PM; Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
+v1.34 — rodapé no final da página inicial (Início): “Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · Privacidade · Excluir conta”, com Privacidade (`privacidade.html`) e Excluir conta clicáveis. Excluir conta pede a senha de novo + digitar EXCLUIR + confirmação final, apaga os registros do usuário em `registro_pm_atividades` e os dados locais do aparelho; o login no Supabase só é apagado se a função de `excluir-conta-supabase.sql` estiver instalada (atenção: projeto compartilhado com o DS Fashion), senão o aplicativo avisa o passo final sem prometer. v1.11 — campos da ocorrência na ordem correta do Wandre: número ocorrência, codificada, endereço, contatos e encerramento, na tela, na lista e no resumo copiável. v1.10 — dentro de Nova atividade, botão Nova ocorrência abre tela própria; pode ter várias ocorrências por atividade, editar/excluir com confirmação, entra no resumo copiável e sincroniza junto da atividade. v1.9 — botão visível Sincronizar na nuvem na tela inicial (força envio da fila e download da conta). v1.8 — retorno da confirmação de e-mail corrigido para a URL do Registro PM; Supabase ligado (projeto compartilhado com o DS Fashion, tabela separada `registro_pm_atividades` com RLS por usuário); login e sincronização ativos. Ícone PM, botão Sair e quadros ajustados no celular.
 
 ## Como funciona
 
@@ -16,7 +16,7 @@ v1.11 — campos da ocorrência na ordem correta do Wandre: número ocorrência,
 - Registros antigos do modo local só sobem quando a pessoa toca em **Enviar registros deste aparelho para minha conta**.
 - A tabela `registro_pm_atividades` usa Row Level Security: cada usuário só pode ver, criar, alterar e excluir registros com o próprio `user_id`.
 - Backup em JSON continua disponível.
-- Exclusão completa da conta ainda é pendência: sair da conta não apaga registros da nuvem.
+- Excluir conta (rodapé da página inicial ou aba Backup) apaga os registros da conta e os dados locais com confirmação forte; sair da conta não apaga registros da nuvem. O login no Supabase depende da função opcional em `excluir-conta-supabase.sql`.
 
 ## Supabase ligado
 

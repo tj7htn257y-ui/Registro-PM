@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<title>Privacidade — Registro PM</title>
+<style>
+:root{--bg:#081426;--card:#10243f;--text:#f2f6fc;--muted:#a9bdd4;--border:#24466e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px}h2{font-size:20px;margin:24px 0 8px}
+p,li{color:#dbe7f5}.sub{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:14px 0}
+a{color:#8fc0f5}
+.app-footer{text-align:center;color:#9fb3c8;font-size:13px;line-height:1.6;padding:22px 12px 8px}
+.app-footer a{color:#cfe2f7}
+</style>
+</head>
+<body>
+<main class="wrap">
+<p><a href="./">← Voltar ao Registro PM</a></p>
+<h1>Privacidade</h1>
+<div class="sub">Registro PM v1.34 · Atualizado em 23/12/2026</div>
+
+<div class="card">O Registro PM é um aplicativo pessoal de registro de serviço, desenvolvido e mantido por Wandré Verdelho dos Santos. Não é aplicativo oficial da Polícia Militar.</div>
+
+<h2>Quais dados são tratados</h2>
+<ul>
+<li><b>Conta:</b> e-mail e senha de acesso. A senha é gerenciada pelo Supabase Auth; o desenvolvedor não vê nem guarda a sua senha.</li>
+<li><b>Registros que você lança:</b> serviços, fiscalizações, pessoas e veículos abordados, ocorrências, locais, horários e observações.</li>
+<li><b>Localização:</b> só quando você toca em “Usar minha localização”. As coordenadas são enviadas ao serviço OpenStreetMap/Nominatim para transformar em endereço, e o endereço resultante fica salvo no registro, editável por você. Nada é coletado em segundo plano.</li>
+</ul>
+
+<h2>Para que servem</h2>
+<p>Somente para você registrar, consultar, sincronizar entre os seus aparelhos e gerar os relatórios/PDFs do seu próprio serviço. Os dados não são vendidos nem usados para publicidade.</p>
+
+<h2>Onde ficam e quem acessa</h2>
+<ul>
+<li>Na nuvem, no Supabase, na tabela <code>registro_pm_atividades</code>, com regra de acesso (Row Level Security) que só permite a cada usuário ver, criar, alterar e excluir os registros da própria conta.</li>
+<li>Neste aparelho, no armazenamento local do navegador, para o aplicativo funcionar e sincronizar depois.</li>
+<li>O aplicativo é publicado no GitHub Pages; abrir o aplicativo não envia seus registros ao GitHub.</li>
+<li>O botão SINESP Cidadão apenas abre o aplicativo oficial e copia a placa digitada para você colar na consulta; o Registro PM não envia a consulta.</li>
+</ul>
+
+<h2>Criptografia</h2>
+<p>A comunicação entre o aplicativo e o Supabase é feita por conexão criptografada (HTTPS). Não é criptografia de ponta a ponta: os registros ficam legíveis para a sua conta no banco de dados, protegidos pelo login e pela regra de acesso por usuário. Os dados guardados neste aparelho não têm criptografia adicional do aplicativo — proteja o aparelho com senha/biometria.</p>
+
+<h2>Excluir a conta e os dados</h2>
+<p>Na página inicial do aplicativo, toque em <b>Excluir conta</b> no rodapé. Por segurança, o aplicativo pede a sua senha e a digitação da palavra EXCLUIR. A exclusão apaga os registros da sua conta na nuvem e os dados deste aparelho, sem desfazer. O login (e-mail e senha) fica no Supabase: o aplicativo tenta apagá-lo também; se a função de exclusão de login não estiver instalada, o login pode continuar existindo sem nenhum registro, e o passo final é pedir ao desenvolvedor que o apague pelo e-mail abaixo.</p>
+
+<h2>Contato</h2>
+<p>Responsável: Wandré Verdelho dos Santos · <a href="mailto:wandrevs3@gmail.com">wandrevs3@gmail.com</a></p>
+
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="./#excluir-conta">Excluir conta</a></footer>
+</main>
+</body>
+</html>
