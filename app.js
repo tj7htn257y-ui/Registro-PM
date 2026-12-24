@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.27';
+const VERSION='1.28';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -611,11 +611,6 @@ function historyRow(date){
   const chips=[];
   chips.push(`<div class="history-chip date"><b>${esc(fmtDate(date))}</b><div class="meta">${d.services.length} serviço(s) · ${d.inspections.length} fiscalização(ões)\n${d.people.length} abordado(s) · ${d.vehicles.length} veículo(s) · ${d.occurrences.length} ocorrência(s)</div>${first?`<button class="ok" data-detail="${esc(first.id)}">Ver dados</button>`:''}<button class="secondary" data-pdf-date="${esc(date)}">PDF</button></div>`);
   d.services.forEach(a=>chips.push(historyChip(a.type||'Serviço',[a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '),`<button class="secondary" data-open="${esc(a.id)}">Editar</button><button class="secondary" data-copy="${esc(a.id)}">Copiar</button><button class="danger" data-del="${esc(a.id)}">Excluir</button>`)));
-  d.inspections.forEach((a,i)=>chips.push(historyChip(`Fiscalização ${i+1}`,[a.place||'Sem local',`${a.people?.length||0} abordado(s) · ${a.vehicles?.length||0} veículo(s)`,a.notes].filter(Boolean).join('\n'),`<button class="secondary" data-insp-open="${esc(a.id)}">Editar</button><button class="danger" data-del="${esc(a.id)}">Excluir</button>`)));
-  if(d.people.length)chips.push(historyChip(`Abordados (${d.people.length})`,d.people.map(({person:p},i)=>`${i+1}. ${personLine(p)}${p.time?` · ${p.time}`:''}`).join('\n')));
-  if(d.vehicles.length)chips.push(historyChip(`Veículos (${d.vehicles.length})`,d.vehicles.map(({vehicle:v},i)=>`${i+1}. ${v.plate||'Sem placa'}${v.model?` · ${v.model}`:''}${v.time?` · ${v.time}`:''}`).join('\n')));
-  if(d.occurrences.length)chips.push(historyChip(`Ocorrências (${d.occurrences.length})`,d.occurrences.map(({occurrence:o},i)=>`${i+1}. ${o.number||'Sem número'}${o.coded?` · ${o.coded}`:''}${o.address?` · ${o.address}`:''}`).join('\n')));
-  if(d.pes.length||d.neighborhoods.length)chips.push(historyChip('PE / bairros',[...d.pes.map(x=>`PE: ${x}`),...d.neighborhoods.map(x=>`Bairros: ${x.replace(/\n+/g,', ')}`)].join('\n')));
   return `<div class="history-row" aria-label="Histórico de ${esc(fmtDate(date))}">${chips.join('')}</div>`;
 }
 function renderHistory(){
@@ -625,7 +620,6 @@ function renderHistory(){
   const dates=[...new Set(a.map(x=>x.date||''))].filter(Boolean);
   $('history').innerHTML=dates.length?dates.map(historyRow).join(''):'<div class="empty">Nenhuma atividade encontrada.</div>';
   bindCards($('history'));
-  $('history').querySelectorAll('[data-insp-open]').forEach(b=>b.onclick=()=>openInspection(load().find(x=>x.id===b.dataset.inspOpen)));
 }
 $('search').addEventListener('input',renderHistory);
 function personBlock(p={}){
