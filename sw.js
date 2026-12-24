@@ -1,4 +1,4 @@
-const CACHE='registro-pm-v1-39';
+const CACHE='registro-pm-v1-40';
 const FILES=['./','index.html','privacidade.html','app.js','supabase-config.js','manifest.json','icons/icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});

@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.39';
+const VERSION='1.40';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -117,7 +117,7 @@ function updateWelcome(){
     form.classList.remove('hidden');
   }
 }
-// Sessões salvas antes da v1.39 não guardavam o user_metadata: busca o
+// Sessões salvas antes da v1.40 não guardavam o user_metadata: busca o
 // perfil uma vez ao abrir já logado, para usar o nome da conta se houver.
 async function fetchProfileName(){
   if(!CONFIGURED||!session||localMode)return;
@@ -166,7 +166,7 @@ function updateAccountUi(){
     $('logout').textContent='Sair do modo local temporário';
     if(!syncing)setSyncStatus('Sem sincronização neste modo.');
   }else if(session){
-    $('home-notice').textContent='Aplicativo pessoal de registro. Os registros sincronizam somente com a sua conta. Não é aplicativo oficial da Polícia Militar.';
+    $('home-notice').textContent='Aplicativo pessoal de registro. Os registros sincronizam somente com a sua conta. Não é aplicativo oficial da Polícia Militar. Os dados inseridos aqui são de responsabilidade dos usuários, não devendo ser disponibilizados.';
     $('account-notice').textContent=`Conta conectada: ${session.user?.email||'usuário'}. Registros de pessoas abordadas ficam somente nesta conta.`;
     $('sync-now').classList.remove('hidden');
     $('migrate-local').classList.toggle('hidden',localCount===0);
