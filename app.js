@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.35';
+const VERSION='1.36';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -759,9 +759,11 @@ function renderHistoryDetail(id){
   const entries=d.entries.length?d.entries.map((e,i)=>`<div class="item"><b>${i+1}. ${esc(entryLine(e))}</b>${e.time||e.place||e.note?`<div class="meta">${esc([e.time,e.place,e.note].filter(Boolean).join(' · '))}</div>`:''}</div>`).join(''):'<div class="empty">Nenhum abordado ou veículo neste dia.</div>';
   const inspections=d.inspections.length?d.inspections.map((x,i)=>`<div class="item"><b>${i+1}. ${esc(x.place||'Fiscalização')}</b><div class="meta">Abordados/Veículos: ${unifiedEntries((x.people||[]).map(person=>({person,source:x})),(x.vehicles||[]).map(vehicle=>({vehicle,source:x}))).length}${x.notes?`\n${esc(x.notes)}`:''}</div></div>`).join(''):'<div class="empty">Nenhuma fiscalização neste dia.</div>';
   const occurrences=d.occurrences.length?d.occurrences.map(({occurrence:o},i)=>`<div class="item"><b>${i+1}. ${esc(o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número')}</b><div class="meta">${esc([o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:'',o.history?`Histórico: ${o.history}`:''].filter(Boolean).join('\n'))}</div></div>`).join(''):'<div class="empty">Nenhuma ocorrência neste dia.</div>';
-  box.innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(a.type)} — ${esc(fmtDate(a.date))}</h2><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nAbordados: ${d.counts.people} · Veículos: ${d.counts.vehicles} · Fiscalizações: ${d.inspections.length} · Ocorrências: ${d.occurrences.length}</div>${d.pes.length?`<div class="meta">PE: ${esc(d.pes.join(' · '))}</div>`:''}${d.neighborhoods.length?`<div class="meta">Bairros patrulhados: ${esc(d.neighborhoods.join(' · '))}</div>`:''}<button class="ok" id="history-detail-pdf" type="button">Gerar PDF deste serviço</button><h3>Abordados/Veículos</h3>${entries}<h3>Fiscalizações</h3>${inspections}<h3>Ocorrências</h3>${occurrences}<button class="secondary" id="history-detail-close" type="button">Fechar dados do serviço</button></div>`;
+  box.innerHTML=`<div class="card"><button class="secondary" id="history-detail-back-top" type="button" style="width:100%;margin-bottom:12px">← Voltar ao Histórico</button><h2 style="margin-top:0">${esc(a.type)} — ${esc(fmtDate(a.date))}</h2><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nAbordados: ${d.counts.people} · Veículos: ${d.counts.vehicles} · Fiscalizações: ${d.inspections.length} · Ocorrências: ${d.occurrences.length}</div>${d.pes.length?`<div class="meta">PE: ${esc(d.pes.join(' · '))}</div>`:''}${d.neighborhoods.length?`<div class="meta">Bairros patrulhados: ${esc(d.neighborhoods.join(' · '))}</div>`:''}<button class="ok" id="history-detail-pdf" type="button">Gerar PDF deste serviço</button><h3>Abordados/Veículos</h3>${entries}<h3>Fiscalizações</h3>${inspections}<h3>Ocorrências</h3>${occurrences}<button class="secondary" id="history-detail-close" type="button" style="width:100%">← Voltar ao Histórico</button></div>`;
   $('history-detail-pdf').onclick=()=>generateDayPdf(a.date);
-  $('history-detail-close').onclick=()=>{box.innerHTML=''};
+  const backToHistory=()=>{box.innerHTML='';show('history');renderHistory();document.querySelector('#view-history h2')?.scrollIntoView({behavior:'smooth',block:'start'});window.scrollTo({top:0,behavior:'smooth'})};
+  $('history-detail-back-top').onclick=backToHistory;
+  $('history-detail-close').onclick=backToHistory;
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function bindCards(root){
