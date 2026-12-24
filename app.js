@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.37';
+const VERSION='1.38';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -794,34 +794,45 @@ function historyRow(date){
   return `<div class="history-row" aria-label="Histórico de ${esc(fmtDate(date))}">${chips.join('')}</div>`;
 }
 function normalizeOccurrenceNumber(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function normalizeSearchText(value){return String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function searchMatches(haystack,query){
+  const q=normalizeSearchText(query).trim();if(!q)return true;
+  const text=normalizeSearchText(haystack);
+  if(text.includes(q))return true;
+  const qDigits=normalizeOccurrenceNumber(q);
+  return !!qDigits&&normalizeOccurrenceNumber(text).includes(qDigits);
+}
+// Busca única do Histórico: o mesmo campo pesquisa data, número da
+// ocorrência, endereço, texto, tipo e município. Quando a busca encontra
+// ocorrências, elas aparecem com o histórico e o botão Ver dados.
 function renderOccurrenceSearch(){
-  const input=$('occurrence-search'),box=$('occurrence-search-results');
+  const input=$('search'),box=$('search-occurrence-results');
   if(!input||!box)return;
-  const query=normalizeOccurrenceNumber(input.value);
+  const query=input.value.trim();
   if(!query){box.innerHTML='';return}
+  const queryNumber=normalizeOccurrenceNumber(query);
   const matches=allOccurrences()
-    .filter(({occurrence:o})=>normalizeOccurrenceNumber(o.number).includes(query))
+    .filter(({activity:a,occurrence:o})=>searchMatches([o.number,o.coded,o.address,o.contacts,closingText(o),o.history,a.type,a.city,a.place,a.date,fmtDate(a.date)].filter(Boolean).join(' '),query))
     .sort((x,y)=>{
-      const exactX=normalizeOccurrenceNumber(x.occurrence.number)===query?0:1;
-      const exactY=normalizeOccurrenceNumber(y.occurrence.number)===query?0:1;
+      const exactX=queryNumber&&normalizeOccurrenceNumber(x.occurrence.number)===queryNumber?0:1;
+      const exactY=queryNumber&&normalizeOccurrenceNumber(y.occurrence.number)===queryNumber?0:1;
       return exactX-exactY;
     });
-  box.innerHTML=matches.length?`<h3>Ocorrências encontradas (${matches.length})</h3>${matches.map(({activity:a,occurrence:o})=>`<div class="item"><b>Ocorrência Nº ${esc(o.number||'sem número')} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.type,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:'',o.history?`Histórico: ${o.history}`:'Histórico: não preenchido'].filter(Boolean).join('\n'))}</div><div class="actions"><button type="button" class="ok small" data-occ-result-detail="${esc(a.id)}">Ver dados</button><button type="button" class="secondary small" data-occ-result-open="${esc(a.id)}|${esc(o.id)}">Editar ocorrência</button><button type="button" class="secondary small" data-occ-result-pdf="${esc(a.date)}">PDF do dia</button></div></div>`).join('')}`:'<div class="empty">Nenhuma ocorrência encontrada com esse número.</div>';
+  box.innerHTML=matches.length?`<h3>Ocorrências encontradas (${matches.length})</h3>${matches.map(({activity:a,occurrence:o})=>`<div class="item"><b>Ocorrência Nº ${esc(o.number||'sem número')} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.type,a.city,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:'',o.history?`Histórico: ${o.history}`:'Histórico: não preenchido'].filter(Boolean).join('\n'))}</div><div class="actions"><button type="button" class="ok small" data-occ-result-detail="${esc(a.id)}">Ver dados</button><button type="button" class="secondary small" data-occ-result-open="${esc(a.id)}|${esc(o.id)}">Editar ocorrência</button><button type="button" class="secondary small" data-occ-result-pdf="${esc(a.date)}">PDF do dia</button></div></div>`).join('')}`:'';
   box.querySelectorAll('[data-occ-result-detail]').forEach(b=>b.onclick=()=>renderHistoryDetail(b.dataset.occResultDetail));
   box.querySelectorAll('[data-occ-result-open]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occResultOpen.split('|');const a=load().find(x=>x.id===aid);openOccurrence(a?.occurrences?.find(o=>o.id===oid),aid)});
   box.querySelectorAll('[data-occ-result-pdf]').forEach(b=>b.onclick=()=>generateDayPdf(b.dataset.occResultPdf));
 }
 function renderHistory(){
-  const q=($('search').value||'').toLowerCase().trim();
+  const q=($('search').value||'').trim();
   let a=sorted(load());
-  if(q)a=a.filter(x=>JSON.stringify(x).toLowerCase().includes(q)||fmtDate(x.date).includes(q));
+  if(q)a=a.filter(x=>searchMatches(`${JSON.stringify(x)} ${fmtDate(x.date)}`,q));
   const dates=[...new Set(a.map(x=>x.date||''))].filter(Boolean);
   $('history').innerHTML=dates.length?dates.map(historyRow).join(''):'<div class="empty">Nenhuma atividade encontrada.</div>';
   bindCards($('history'));
+  renderOccurrenceSearch();
 }
 $('search').addEventListener('input',renderHistory);
-$('occurrence-search').addEventListener('input',renderOccurrenceSearch);
-$('btn-occurrence-search').onclick=renderOccurrenceSearch;
 function personBlock(p={}){
   const d=document.createElement('div');d.className='item person';
   d.innerHTML=`<label>Nome</label><input class="p-name" value="${esc(p.name||'')}" placeholder="Nome da pessoa abordada">
