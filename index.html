@@ -37,6 +37,12 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 .counters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .counter{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
 .counter b{display:block;font-size:30px;line-height:1.1}.counter span{color:var(--muted);font-size:14px}
+.history-row{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:8px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.history-chip{flex:0 0 auto;width:min(76vw,270px);scroll-snap-align:start;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--card2);min-height:92px}
+.history-chip.date{width:132px;background:#132c4d;position:sticky;left:0;z-index:1}
+.history-chip b{display:block;font-size:16px;line-height:1.25}.history-chip .meta{font-size:14px;line-height:1.35}
+.history-chip button{width:auto;margin:7px 5px 0 0;padding:8px 10px;font-size:14px}
+.history-hint{color:var(--muted);font-size:14px;margin:4px 0 2px}
 #print-report{display:none}
 @media print{
   body{background:#fff;color:#000;font-size:13px}
@@ -53,7 +59,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.26</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.27</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -146,7 +152,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <section id="view-history" class="hidden">
 <h2>Histórico</h2>
 <label>Buscar</label><input id="search" placeholder="Texto, data, tipo ou município">
-<div id="history-detail"></div>
+<div class="history-hint">Uma linha por dia/serviço. Deslize para o lado para ver fiscalização, abordados, veículos e ocorrências.</div><div id="history-detail"></div>
 <div id="history"></div>
 </section>
 
@@ -192,7 +198,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.26. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.27. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <section id="print-report" aria-hidden="true"></section>
