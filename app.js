@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.34';
+const VERSION='1.35';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -787,7 +787,7 @@ function historyRow(date){
   const d=dayData(date);
   const first=d.services[0]||d.records[0];
   const chips=[];
-  chips.push(`<div class="history-chip date"><b>${esc(fmtDate(date))}</b><div class="meta">${d.services.length} serviço(s) · ${d.inspections.length} fiscalização(ões)\n${d.counts.people} abordado(s) · ${d.counts.vehicles} veículo(s) · ${d.occurrences.length} ocorrência(s)</div>${first?`<button class="ok" data-detail="${esc(first.id)}">Ver dados</button>`:''}<button class="secondary" data-pdf-date="${esc(date)}">PDF</button></div>`);
+  chips.push(`<div class="history-chip date"><b>${esc(fmtDate(date))}</b>${first?`<button class="ok" data-detail="${esc(first.id)}">Ver dados</button>`:''}<button class="secondary" data-pdf-date="${esc(date)}">PDF</button></div>`);
   d.services.forEach(a=>chips.push(historyChip(a.type||'Serviço',[a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '),`<button class="secondary" data-open="${esc(a.id)}">Editar</button><button class="secondary" data-copy="${esc(a.id)}">Copiar</button><button class="danger" data-del="${esc(a.id)}">Excluir</button>`)));
   return `<div class="history-row" aria-label="Histórico de ${esc(fmtDate(date))}">${chips.join('')}</div>`;
 }
