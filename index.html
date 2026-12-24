@@ -60,7 +60,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.36</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.37</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -74,6 +74,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button class="secondary" id="btn-signup" type="button">Criar conta</button>
 </form>
 <button class="ok hidden" id="btn-local-mode" type="button">Abrir Registro PM</button>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-home" class="hidden">
@@ -99,7 +100,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <div id="recent-occurrences"></div>
 <h2>Atividades recentes</h2>
 <div id="recent"></div>
-<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" id="footer-delete-account">Excluir conta</a></footer>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-service" class="hidden">
@@ -130,6 +131,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button class="secondary" id="new-service" type="button">Limpar para novo serviço</button>
 <h2>Serviços recentes</h2>
 <div id="recent-services"></div>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-inspection" class="hidden">
@@ -148,6 +150,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button class="secondary" id="new-inspection" type="button">Limpar para nova fiscalização</button>
 <h2>Fiscalizações recentes</h2>
 <div id="recent-inspections"></div>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-history" class="hidden">
@@ -156,6 +159,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Buscar</label><input id="search" placeholder="Texto, data, tipo, município ou número da ocorrência">
 <div class="history-hint">Uma linha por dia/serviço. Toque em Ver dados para ver fiscalização, abordados, veículos e ocorrências.</div><div id="history-detail"></div>
 <div id="history"></div>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-form" class="hidden">
@@ -172,6 +176,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button class="secondary" id="copy-current">Copiar resumo desta atividade</button>
 <button class="danger hidden" id="delete-current">Excluir atividade</button>
 <button class="secondary" id="cancel">Voltar</button>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-occurrence" class="hidden">
@@ -186,6 +191,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <button class="ok" id="save-occurrence" type="button">Salvar ocorrência</button>
 <button class="danger trash hidden" id="delete-occurrence" type="button" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button>
 <button class="secondary" id="cancel-occurrence" type="button">Voltar sem salvar</button>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-backup" class="hidden">
@@ -202,7 +208,8 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.36. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Para excluir a conta, use Excluir conta no rodapé da página inicial (Início) ou o botão acima; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.37. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Para excluir a conta, use Excluir conta no rodapé de qualquer tela ou o botão acima; sair da conta não apaga os registros da nuvem.</div>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
 <section id="view-delete-account" class="hidden">
@@ -214,6 +221,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Digite EXCLUIR para confirmar</label><input id="delete-account-confirm" type="text" autocomplete="off" autocapitalize="characters" placeholder="EXCLUIR">
 <button class="danger" id="btn-delete-account" type="button" disabled>Excluir minha conta e meus registros</button>
 <button class="secondary" id="cancel-delete-account" type="button">Cancelar e voltar</button>
+<footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 </main>
 <section id="print-report" aria-hidden="true"></section>

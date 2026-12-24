@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.36';
+const VERSION='1.37';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -344,7 +344,7 @@ function updateDeleteAccountButton(){
 function openDeleteAccount(){
   if(localMode||!session||!CONFIGURED){
     show('auth');
-    authMessage('Para excluir a conta, entre primeiro na sua conta e depois toque em Excluir conta no rodapé da página inicial.','error');
+    authMessage('Para excluir a conta, entre primeiro na sua conta e depois toque em Excluir conta no rodapé de qualquer tela.','error');
     return;
   }
   $('delete-account-email').textContent=session.user?.email||'';
@@ -421,7 +421,7 @@ async function deleteAccount(){
     updateDeleteAccountButton();
   }
 }
-$('footer-delete-account').onclick=e=>{e.preventDefault();openDeleteAccount()};
+document.querySelectorAll('.footer-delete-account').forEach(a=>a.onclick=e=>{e.preventDefault();openDeleteAccount()});
 $('open-delete-account').onclick=openDeleteAccount;
 $('cancel-delete-account').onclick=()=>show('home');
 $('btn-delete-account').onclick=deleteAccount;
@@ -1170,7 +1170,7 @@ async function init(){
     syncNow();
   }else{
     session=null;localStorage.removeItem(SESSION_KEY);show('auth');
-    if(window.location.hash==='#excluir-conta')authMessage('Para excluir a conta, entre primeiro na sua conta e depois toque em Excluir conta no rodapé da página inicial.','error');
+    if(window.location.hash==='#excluir-conta')authMessage('Para excluir a conta, entre primeiro na sua conta e depois toque em Excluir conta no rodapé de qualquer tela.','error');
     else if(authReturn?.message)authMessage(authReturn.message,authReturn.ok?'ok':'error');
   }
 }
