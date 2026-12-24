@@ -1,10 +1,11 @@
 'use strict';
 
-const VERSION='1.38';
+const VERSION='1.39';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
 const LOCAL_MODE_KEY='registro-pm-v1-modo-local-temporario';
+const DISPLAY_NAME_KEY_PREFIX='registro-pm-v1-nome-conta-';
 const CONFIG=window.REGISTRO_PM_SUPABASE||{};
 const SUPABASE_URL=String(CONFIG.url||'').replace(/\/+$/,'');
 const SUPABASE_ANON_KEY=String(CONFIG.anonKey||'');
@@ -65,7 +66,88 @@ function setSyncStatus(msg){$('sync-status').textContent=msg||'';$('account-stat
 function authMessage(msg,type=''){
   const box=$('auth-message');box.textContent=msg||'';box.className=`authmsg ${type}`.trim();box.classList.toggle('hidden',!msg);
 }
+
+// Saudação no topo: usa o nome do perfil da conta Supabase
+// (user_metadata name/full_name/display_name) quando existir. Se não
+// existir, a pessoa informa o nome uma única vez e ele fica salvo
+// neste aparelho, vinculado ao uid/e-mail da conta — outra conta no
+// mesmo aparelho não vê esse nome, e sem login nada é mostrado.
+let profileNameCheckedFor='';
+function cleanDisplayName(value){
+  return String(value||'').replace(/\s+/g,' ').trim().slice(0,80);
+}
+function profileNameFromUser(user){
+  const meta=user?.user_metadata||user?.raw_user_meta_data||{};
+  return cleanDisplayName(meta.name||meta.full_name||meta.display_name||'');
+}
+function displayNameKeyFor(uid,email){
+  const id=String(uid||'').trim()||String(email||'').trim().toLowerCase();
+  return id?DISPLAY_NAME_KEY_PREFIX+id:'';
+}
+function localDisplayName(){
+  if(!session||localMode)return '';
+  const key=displayNameKeyFor(userId(),session.user?.email);
+  if(!key)return '';
+  const saved=loadJson(key,null);
+  if(!saved||typeof saved!=='object')return '';
+  // Só vale para a mesma conta: uid e e-mail precisam bater.
+  if(String(saved.uid||'')!==String(userId()||''))return '';
+  if(String(saved.email||'').toLowerCase()!==String(session.user?.email||'').toLowerCase())return '';
+  return cleanDisplayName(saved.name);
+}
+function currentDisplayName(){
+  if(!session||localMode)return '';
+  return profileNameFromUser(session.user)||localDisplayName();
+}
+function updateWelcome(){
+  const box=$('welcome-name'),form=$('welcome-name-form'),input=$('welcome-name-input');
+  if(!box||!form)return;
+  if(!session||localMode){
+    box.textContent='';box.classList.add('hidden');
+    form.classList.add('hidden');if(input)input.value='';
+    return;
+  }
+  const name=currentDisplayName();
+  if(name){
+    box.textContent=`Bem-vindo, ${name}`;
+    box.classList.remove('hidden');
+    form.classList.add('hidden');if(input)input.value='';
+  }else{
+    box.textContent='';box.classList.add('hidden');
+    form.classList.remove('hidden');
+  }
+}
+// Sessões salvas antes da v1.39 não guardavam o user_metadata: busca o
+// perfil uma vez ao abrir já logado, para usar o nome da conta se houver.
+async function fetchProfileName(){
+  if(!CONFIGURED||!session||localMode)return;
+  const uid=userId();
+  if(!uid||profileNameCheckedFor===uid)return;
+  profileNameCheckedFor=uid;
+  try{
+    let user;
+    try{
+      user=await api('/auth/v1/user',{method:'GET'});
+    }catch(err){
+      if(err?.status!==401&&err?.status!==403)throw err;
+      await refreshSessionIfNeeded(true);
+      if(userId()!==uid)return;
+      user=await api('/auth/v1/user',{method:'GET'});
+    }
+    if(!session||userId()!==uid||user?.id!==uid)return;
+    const meta=user.user_metadata||{};
+    session.user={...session.user,email:user.email||session.user.email||'',
+      user_metadata:{name:meta.name||'',full_name:meta.full_name||'',display_name:meta.display_name||''}};
+    saveJson(SESSION_KEY,session);
+    updateWelcome();
+  }catch{
+    // Sem o perfil agora, vale o nome salvo neste aparelho (se houver)
+    // ou o campo para informar o nome uma vez.
+    profileNameCheckedFor='';
+  }
+}
 function updateHeader(){
+  updateWelcome();
   $('header-sub').textContent=localMode
     ?`Registro pessoal de serviço · v${VERSION} · modo local temporário, sem sincronização`
     :session
@@ -221,11 +303,18 @@ function translateAuthError(raw,status){
 }
 function storeSession(data){
   if(!data?.access_token||!data?.user?.id)return false;
+  const meta=data.user.user_metadata||data.user.raw_user_meta_data||{};
+  const previousMeta=(session?.user?.id===data.user.id)?(session.user.user_metadata||{}):{};
   session={
     access_token:data.access_token,
     refresh_token:data.refresh_token||'',
     expires_at:data.expires_at||Math.floor(Date.now()/1000)+(data.expires_in||3600),
-    user:{id:data.user.id,email:data.user.email||''}
+    user:{id:data.user.id,email:data.user.email||'',
+      user_metadata:{
+        name:meta.name||previousMeta.name||'',
+        full_name:meta.full_name||previousMeta.full_name||'',
+        display_name:meta.display_name||previousMeta.display_name||''
+      }}
   };
   saveJson(SESSION_KEY,session);
   localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
@@ -323,6 +412,16 @@ async function sair(){
 }
 $('logout').onclick=sair;
 $('btn-sair').onclick=sair;
+$('welcome-name-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!session||localMode)return;
+  const name=cleanDisplayName($('welcome-name-input').value);
+  if(!name){toast('Digite seu nome para salvar.');$('welcome-name-input').focus();return}
+  const key=displayNameKeyFor(userId(),session.user?.email);
+  if(key)saveJson(key,{name,uid:userId(),email:session.user?.email||''});
+  updateWelcome();
+  toast(`Nome salvo. Bem-vindo, ${name}.`);
+});
 
 // Exclusão de conta: confirmação forte (senha conferida de novo no
 // Supabase + digitar EXCLUIR + confirmação final). Apaga somente os
@@ -392,6 +491,8 @@ async function deleteAccount(){
     // Dados locais deste aparelho: conta, fila, sessão e registros locais.
     localStorage.removeItem(accountKey());
     localStorage.removeItem(queueKey());
+    const nameKey=displayNameKeyFor(uid,email);
+    if(nameKey)localStorage.removeItem(nameKey);
     localStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(LOCAL_KEY);
     localStorage.removeItem(LOCAL_MODE_KEY);
@@ -1176,6 +1277,7 @@ async function init(){
   localMode=false;localStorage.removeItem(LOCAL_MODE_KEY);
   if(session?.access_token&&session?.user?.id){
     show('home');
+    fetchProfileName();
     if(authReturn?.message)toast(authReturn.message);
     if(window.location.hash==='#excluir-conta'){openDeleteAccount();return}
     syncNow();

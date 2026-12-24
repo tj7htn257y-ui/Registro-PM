@@ -12,7 +12,7 @@
 :root{--bg:#081426;--card:#10243f;--card2:#0d1d33;--text:#f2f6fc;--muted:#a9bdd4;--accent:#2f7de1;--accent2:#1b5fb8;--danger:#d9534f;--ok:#2e9e62;--border:#24466e}
 *{box-sizing:border-box}html,body{width:100%;max-width:100%;overflow-x:hidden}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px}
 header{position:sticky;top:0;width:100%;max-width:100%;background:#0b1f3a;padding:14px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--border);z-index:5;overflow:hidden}header .headrow{max-width:732px;margin:0 auto;display:flex;align-items:center;gap:12px}header .headtext{flex:1;min-width:0}#btn-sair{width:auto;margin:0;padding:10px 18px;background:#1a365a;border:1px solid var(--border);flex:none}
-h1{margin:0;font-size:24px}h2{font-size:20px;margin:18px 0 10px}h3{font-size:17px;margin:14px 0 8px}
+h1{margin:0;font-size:24px}.welcome{font-size:17px;font-weight:650;margin-top:5px;color:var(--text);overflow-wrap:anywhere}.welcome-name-form{margin-top:8px}.welcome-name-form label{margin:0 0 6px}.welcome-name-row{display:flex;gap:8px;align-items:stretch}.welcome-name-row input{flex:1;min-width:0;padding:11px}.welcome-name-row button{width:auto;margin:0;padding:11px 14px;flex:none}h2{font-size:20px;margin:18px 0 10px}h3{font-size:17px;margin:14px 0 8px}
 .sub{color:var(--muted);font-size:14px;margin-top:3px}.wrap{width:100%;max-width:760px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right)) 96px max(14px,env(safe-area-inset-left));overflow:hidden}
 section,.card,.item,.notice{max-width:100%;min-width:0}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0}
 .notice{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:15px;line-height:1.45}
@@ -60,7 +60,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.38</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.39</div><div class="welcome hidden" id="welcome-name" role="status"></div><form class="welcome-name-form hidden" id="welcome-name-form"><label for="welcome-name-input">Bem-vindo! Como posso te chamar?</label><div class="welcome-name-row"><input id="welcome-name-input" type="text" autocomplete="name" maxlength="80" placeholder="Seu nome"><button type="submit">Salvar nome</button></div></form></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -207,7 +207,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.38. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Para excluir a conta, use Excluir conta no rodapé de qualquer tela ou o botão acima; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.39. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Para excluir a conta, use Excluir conta no rodapé de qualquer tela ou o botão acima; sair da conta não apaga os registros da nuvem.</div>
 <footer class="app-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos · Dados criptografados · <a href="privacidade.html">Privacidade</a> · <a href="#excluir-conta" class="footer-delete-account">Excluir conta</a></footer>
 </section>
 
