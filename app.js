@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.30';
+const VERSION='1.31';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -563,6 +563,7 @@ function generateDayPdf(date){
     <h2>Fiscalizações (${d.inspections.length})</h2>${pdfTable(['#','Local da fiscalização','Veículos','Abordados','Observações'],inspectionRows,'Nenhuma fiscalização registrada neste dia.')}
     <h2>Ocorrências (${d.occurrences.length})</h2>${pdfTable(['#','Número ocorrência','Codificada','Endereço','Contatos','Encerramento','Histórico'],occurrenceRows,'Nenhuma ocorrência registrada neste dia.')}
     ${notes.length?`<h2>Observações</h2><table><tbody>${notes.map(n=>`<tr><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`:''}
+    <div class="print-footer">Desenvolvido e mantido por Wandré Verdelho dos Santos</div>
   `;
   const oldTitle=document.title;
   document.title=`Registro PM - Resumo ${fmtDate(d.date).replace(/\//g,'-')}`;
