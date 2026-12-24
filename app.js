@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.32';
+const VERSION='1.33';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -18,6 +18,21 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==='x'?r:(r&0x3|0x8);return v.toString(16)});
 const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(s||''));
+
+// Nome correto do serviço: DEJEM. Registros antigos são exibidos já
+// corrigidos, sem apagar nem descartar nenhum dado salvo.
+const LEGACY_SERVICE_NAME='DGE'+'M';
+function normalizeServiceName(value){
+  if(typeof value==='string')return value.split(LEGACY_SERVICE_NAME).join('DEJEM');
+  if(Array.isArray(value))return value.map(normalizeServiceName);
+  if(value&&typeof value==='object'){
+    const out={};
+    for(const [k,v] of Object.entries(value))out[k]=normalizeServiceName(v);
+    return out;
+  }
+  return value;
+}
+function normalizeRecords(list){return Array.isArray(list)?list.map(normalizeServiceName):[]}
 
 let session=loadJson(SESSION_KEY,null);
 let localMode=!CONFIGURED&&localStorage.getItem(LOCAL_MODE_KEY)==='1';
@@ -37,11 +52,11 @@ function userId(){return session?.user?.id||''}
 function accountKey(){return `registro-pm-v1-atividades-conta-${userId()}`}
 function queueKey(){return `registro-pm-v1-fila-conta-${userId()}`}
 function currentKey(){return session&&!localMode?accountKey():LOCAL_KEY}
-function load(){const a=loadJson(currentKey(),[]);return Array.isArray(a)?a:[]}
-function loadLocal(){const a=loadJson(LOCAL_KEY,[]);return Array.isArray(a)?a:[]}
-function saveAll(a){saveJson(currentKey(),a);updateAccountUi()}
-function loadQueue(){if(!session)return[];const q=loadJson(queueKey(),[]);return Array.isArray(q)?q:[]}
-function saveQueue(q){if(session)saveJson(queueKey(),q);updateAccountUi()}
+function load(){return normalizeRecords(loadJson(currentKey(),[]))}
+function loadLocal(){return normalizeRecords(loadJson(LOCAL_KEY,[]))}
+function saveAll(a){saveJson(currentKey(),normalizeRecords(a));updateAccountUi()}
+function loadQueue(){if(!session)return[];const q=loadJson(queueKey(),[]);return Array.isArray(q)?q.map(normalizeServiceName):[]}
+function saveQueue(q){if(session)saveJson(queueKey(),Array.isArray(q)?q.map(normalizeServiceName):q);updateAccountUi()}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.add('hidden'),3200)}
 function fmtDate(d){if(!d)return'';const p=String(d).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d}
 function closingText(o){return o?.closing||[o?.closingTime,o?.closingNote].filter(Boolean).join(' — ')}
@@ -320,7 +335,7 @@ async function upsertActivity(a){
   await api('/rest/v1/registro_pm_atividades?on_conflict=id',{
     method:'POST',
     headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-    body:JSON.stringify({id:a.cloudId,user_id:userId(),dados:a,updated_at:a.updatedAt||new Date().toISOString()})
+    body:JSON.stringify({id:a.cloudId,user_id:userId(),dados:normalizeServiceName(a),updated_at:a.updatedAt||new Date().toISOString()})
   });
 }
 async function flushQueue(){
@@ -363,7 +378,7 @@ function mergeCloudRows(rows){
   const merged=[];
   const seen=new Set();
   for(const row of rows||[]){
-    const cloud=row.dados&&typeof row.dados==='object'?{...row.dados}:{};
+    const cloud=row.dados&&typeof row.dados==='object'?normalizeServiceName({...row.dados}):{};
     cloud.cloudId=row.id;
     if(!cloud.id)cloud.id=row.id;
     cloud.updatedAt=cloud.updatedAt||row.updated_at||'';
@@ -483,7 +498,7 @@ function isServiceFinished(a,now=new Date()){
   const end=serviceEndMoment(a);
   return !!end&&now>=end;
 }
-function isServiceType(a){return ['Serviço ordinário','DGEM','Atividade delegada','Outro','Serviço'].includes(a?.type)}
+function isServiceType(a){return ['Serviço ordinário','DEJEM','Atividade delegada','Outro','Serviço'].includes(normalizeServiceName(a?.type))}
 function finishedDates(now=new Date()){
   const all=load();const dates=new Set();
   all.filter(a=>isServiceType(a)&&isServiceFinished(a,now)).forEach(a=>{
@@ -793,7 +808,7 @@ $('save-occurrence').onclick=async()=>{
 };
 $('delete-occurrence').onclick=()=>deleteOccurrence(editingOccurrenceId,occurrenceActivityId);
 
-const SERVICE_TYPES=['Serviço ordinário','DGEM','Atividade delegada','Outro'];
+const SERVICE_TYPES=['Serviço ordinário','DEJEM','Atividade delegada','Outro'];
 function paintServiceChoices(){
   document.querySelectorAll('[data-service-type]').forEach(b=>b.classList.toggle('selected',b.dataset.serviceType===selectedServiceType));
   document.querySelectorAll('[data-vehicle-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.vehicleMode===selectedVehicleMode));
@@ -962,7 +977,7 @@ $('import').onclick=async()=>{
     let imported=0;
     for(const raw of acts){
       if(!raw||typeof raw!=='object')continue;
-      const a={...raw,id:raw.id||uid()};
+      const a={...normalizeServiceName(raw),id:raw.id||uid()};
       if(ids.has(a.id)||(a.cloudId&&cloudIds.has(a.cloudId)))continue;
       if(session&&!localMode&&!isUuid(a.cloudId))a.cloudId=uuid();
       a.updatedAt=a.updatedAt||new Date().toISOString();

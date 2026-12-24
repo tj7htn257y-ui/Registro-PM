@@ -1,6 +1,6 @@
 # Registro PM
 
-Aplicativo pessoal de registro de serviço, em formato PWA, para registrar atividades como atividade delegada, DGEM e serviço: data, horário, município, local, bairros patrulhados, ponto de estacionamento (PE), pessoas abordadas, veículos abordados, ocorrências (número ocorrência, codificada, endereço, contatos e encerramento) e observações.
+Aplicativo pessoal de registro de serviço, em formato PWA, para registrar atividades como atividade delegada, DEJEM e serviço: data, horário, município, local, bairros patrulhados, ponto de estacionamento (PE), pessoas abordadas, veículos abordados, ocorrências (número ocorrência, codificada, endereço, contatos e encerramento) e observações.
 
 Este é um registro pessoal. Não é aplicativo oficial da Polícia Militar e não usa brasão oficial.
 
