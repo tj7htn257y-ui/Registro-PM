@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.29';
+const VERSION='1.30';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -458,7 +458,7 @@ function summary(a){
   else if(a.vehicleMode==='Viatura'||a.vehiclePrefix)L.push(`Viatura: ${a.vehiclePrefix||'sem prefixo informado'}`);
   if(a.people?.length){L.push('Pessoas abordadas:');a.people.forEach((p,i)=>L.push(`${i+1}. ${p.name||'Sem nome'}${p.rg?` — RG ${p.rg}`:''}${p.plate?` — Placa ${p.plate}`:''}${p.time?` — ${p.time}`:''}${p.place?` — ${p.place}`:''}${p.note?` — ${p.note}`:''}`))}
   if(a.vehicles?.length){L.push('Veículos abordados:');a.vehicles.forEach((v,i)=>L.push(`${i+1}. ${v.plate||'Sem placa'}${v.model?` — ${v.model}`:''}${v.time?` — ${v.time}`:''}${v.place?` — ${v.place}`:''}${v.note?` — ${v.note}`:''}`))}
-  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(closingText(o))L.push(`   Encerramento: ${closingText(o)}`)})}
+  if(a.occurrences?.length){L.push('Ocorrências:');a.occurrences.forEach((o,i)=>{L.push(`${i+1}. ${o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número'}${o.coded?` — Codificada: ${o.coded}`:''}`);if(o.address)L.push(`   Endereço: ${o.address}`);if(o.contacts)L.push(`   Contatos: ${o.contacts.replace(/\n+/g,'; ')}`);if(closingText(o))L.push(`   Encerramento: ${closingText(o)}`);if(o.history)L.push(`   Histórico: ${o.history}`)})}
   if(a.notes)L.push(`Observações/ocorrências: ${a.notes}`);
   return L.join('\n');
 }
@@ -550,7 +550,7 @@ function generateDayPdf(date){
   const peopleRows=d.people.map(({person:p,source:a},i)=>[String(i+1),p.name||'Sem nome',p.rg||'—',p.plate||'—',p.time||'—',p.place||a.place||'—',p.note||'—']);
   const vehicleRows=d.vehicles.map(({vehicle:v,source:a},i)=>[String(i+1),v.plate||'Sem placa',v.model||'—',v.time||'—',v.place||a.place||'—',v.note||'—']);
   const inspectionRows=d.inspections.map((a,i)=>[String(i+1),a.place||'—',String(a.vehicles?.length||0),String(a.people?.length||0),a.notes||'—']);
-  const occurrenceRows=d.occurrences.map(({occurrence:o},i)=>[String(i+1),o.number||'Sem número',o.coded||'—',o.address||'—',(o.contacts||'').replace(/\n+/g,'; ')||'—',closingText(o)||'—']);
+  const occurrenceRows=d.occurrences.map(({occurrence:o},i)=>[String(i+1),o.number||'Sem número',o.coded||'—',o.address||'—',(o.contacts||'').replace(/\n+/g,'; ')||'—',closingText(o)||'—',o.history||'—']);
   const notes=d.records.filter(a=>(a.notes||'').trim()).map(a=>`${a.type}: ${a.notes.trim()}`);
   $('print-report').innerHTML=`
     <h1>Registro PM — Resumo do dia</h1>
@@ -561,7 +561,7 @@ function generateDayPdf(date){
     <h2>Pessoas abordadas (${d.people.length})</h2>${pdfTable(['#','Nome','Documento / RG','Placa do carro','Horário','Local','Observação'],peopleRows,'Nenhuma pessoa abordada registrada neste dia.')}
     <h2>Veículos abordados (${d.vehicles.length})</h2>${pdfTable(['#','Placa','Modelo / cor','Horário','Local','Observação'],vehicleRows,'Nenhum veículo abordado registrado neste dia.')}
     <h2>Fiscalizações (${d.inspections.length})</h2>${pdfTable(['#','Local da fiscalização','Veículos','Abordados','Observações'],inspectionRows,'Nenhuma fiscalização registrada neste dia.')}
-    <h2>Ocorrências (${d.occurrences.length})</h2>${pdfTable(['#','Número ocorrência','Codificada','Endereço','Contatos','Encerramento'],occurrenceRows,'Nenhuma ocorrência registrada neste dia.')}
+    <h2>Ocorrências (${d.occurrences.length})</h2>${pdfTable(['#','Número ocorrência','Codificada','Endereço','Contatos','Encerramento','Histórico'],occurrenceRows,'Nenhuma ocorrência registrada neste dia.')}
     ${notes.length?`<h2>Observações</h2><table><tbody>${notes.map(n=>`<tr><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`:''}
   `;
   const oldTitle=document.title;
@@ -580,7 +580,7 @@ function renderHistoryDetail(id){
   const people=d.people.length?d.people.map(({person:p},i)=>`<div class="item"><b>${i+1}. ${esc(personLine(p))}</b>${p.time||p.place||p.note?`<div class="meta">${esc([p.time,p.place,p.note].filter(Boolean).join(' · '))}</div>`:''}</div>`).join(''):'<div class="empty">Nenhuma pessoa abordada neste dia.</div>';
   const vehicles=d.vehicles.length?d.vehicles.map(({vehicle:v},i)=>`<div class="item"><b>${i+1}. ${esc(v.plate||'Sem placa')}</b><div class="meta">${esc([v.model,v.time,v.place,v.note].filter(Boolean).join(' · '))}</div></div>`).join(''):'<div class="empty">Nenhum veículo abordado neste dia.</div>';
   const inspections=d.inspections.length?d.inspections.map((x,i)=>`<div class="item"><b>${i+1}. ${esc(x.place||'Fiscalização')}</b><div class="meta">Veículos: ${x.vehicles?.length||0} · Abordados: ${x.people?.length||0}${x.notes?`\n${esc(x.notes)}`:''}</div></div>`).join(''):'<div class="empty">Nenhuma fiscalização neste dia.</div>';
-  const occurrences=d.occurrences.length?d.occurrences.map(({occurrence:o},i)=>`<div class="item"><b>${i+1}. ${esc(o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número')}</b><div class="meta">${esc([o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:''].filter(Boolean).join('\n'))}</div></div>`).join(''):'<div class="empty">Nenhuma ocorrência neste dia.</div>';
+  const occurrences=d.occurrences.length?d.occurrences.map(({occurrence:o},i)=>`<div class="item"><b>${i+1}. ${esc(o.number?`Número ocorrência: ${o.number}`:'Número ocorrência: sem número')}</b><div class="meta">${esc([o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:'',o.history?`Histórico: ${o.history}`:''].filter(Boolean).join('\n'))}</div></div>`).join(''):'<div class="empty">Nenhuma ocorrência neste dia.</div>';
   box.innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(a.type)} — ${esc(fmtDate(a.date))}</h2><div class="meta">${esc([a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Serviço encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '))}\nPessoas abordadas: ${d.people.length} · Veículos: ${d.vehicles.length} · Fiscalizações: ${d.inspections.length} · Ocorrências: ${d.occurrences.length}</div>${d.pes.length?`<div class="meta">PE: ${esc(d.pes.join(' · '))}</div>`:''}${d.neighborhoods.length?`<div class="meta">Bairros patrulhados: ${esc(d.neighborhoods.join(' · '))}</div>`:''}<button class="ok" id="history-detail-pdf" type="button">Gerar PDF deste serviço</button><h3>Abordados</h3>${people}<h3>Veículos</h3>${vehicles}<h3>Fiscalizações</h3>${inspections}<h3>Ocorrências</h3>${occurrences}<button class="secondary" id="history-detail-close" type="button">Fechar dados do serviço</button></div>`;
   $('history-detail-pdf').onclick=()=>generateDayPdf(a.date);
   $('history-detail-close').onclick=()=>{box.innerHTML=''};
@@ -613,6 +613,24 @@ function historyRow(date){
   d.services.forEach(a=>chips.push(historyChip(a.type||'Serviço',[a.start&&a.end?`${a.start} às ${a.end}`:a.start||'',isServiceFinished(a)?'Encerrado':'',a.city,a.place,a.vehicleMode==='POP'?'POP':(a.vehiclePrefix?`Viatura ${a.vehiclePrefix}`:'')].filter(Boolean).join(' · '),`<button class="secondary" data-open="${esc(a.id)}">Editar</button><button class="secondary" data-copy="${esc(a.id)}">Copiar</button><button class="danger" data-del="${esc(a.id)}">Excluir</button>`)));
   return `<div class="history-row" aria-label="Histórico de ${esc(fmtDate(date))}">${chips.join('')}</div>`;
 }
+function normalizeOccurrenceNumber(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function renderOccurrenceSearch(){
+  const input=$('occurrence-search'),box=$('occurrence-search-results');
+  if(!input||!box)return;
+  const query=normalizeOccurrenceNumber(input.value);
+  if(!query){box.innerHTML='';return}
+  const matches=allOccurrences()
+    .filter(({occurrence:o})=>normalizeOccurrenceNumber(o.number).includes(query))
+    .sort((x,y)=>{
+      const exactX=normalizeOccurrenceNumber(x.occurrence.number)===query?0:1;
+      const exactY=normalizeOccurrenceNumber(y.occurrence.number)===query?0:1;
+      return exactX-exactY;
+    });
+  box.innerHTML=matches.length?`<h3>Ocorrências encontradas (${matches.length})</h3>${matches.map(({activity:a,occurrence:o})=>`<div class="item"><b>Ocorrência Nº ${esc(o.number||'sem número')} — ${esc(fmtDate(a.date))}</b><div class="meta">${esc([a.type,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:'',o.history?`Histórico: ${o.history}`:'Histórico: não preenchido'].filter(Boolean).join('\n'))}</div><div class="actions"><button type="button" class="ok small" data-occ-result-detail="${esc(a.id)}">Ver dados</button><button type="button" class="secondary small" data-occ-result-open="${esc(a.id)}|${esc(o.id)}">Editar ocorrência</button><button type="button" class="secondary small" data-occ-result-pdf="${esc(a.date)}">PDF do dia</button></div></div>`).join('')}`:'<div class="empty">Nenhuma ocorrência encontrada com esse número.</div>';
+  box.querySelectorAll('[data-occ-result-detail]').forEach(b=>b.onclick=()=>renderHistoryDetail(b.dataset.occResultDetail));
+  box.querySelectorAll('[data-occ-result-open]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occResultOpen.split('|');const a=load().find(x=>x.id===aid);openOccurrence(a?.occurrences?.find(o=>o.id===oid),aid)});
+  box.querySelectorAll('[data-occ-result-pdf]').forEach(b=>b.onclick=()=>generateDayPdf(b.dataset.occResultPdf));
+}
 function renderHistory(){
   const q=($('search').value||'').toLowerCase().trim();
   let a=sorted(load());
@@ -622,6 +640,8 @@ function renderHistory(){
   bindCards($('history'));
 }
 $('search').addEventListener('input',renderHistory);
+$('occurrence-search').addEventListener('input',renderOccurrenceSearch);
+$('btn-occurrence-search').onclick=renderOccurrenceSearch;
 function personBlock(p={}){
   const d=document.createElement('div');d.className='item person';
   d.innerHTML=`<label>Nome</label><input class="p-name" value="${esc(p.name||'')}" placeholder="Nome da pessoa abordada">
@@ -651,7 +671,7 @@ function allOccurrences(){
 function renderOccurrences(){
   const box=$('recent-occurrences');if(!box)return;
   const finished=finishedDates();const list=allOccurrences().filter(({activity:a})=>!finished.has(a.date)).slice(0,10);
-  box.innerHTML=list.length?list.map(({activity:a,occurrence:o},i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([fmtDate(a.date),a.type,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(a.id)}|${esc(o.id)}">Edt</button><button type="button" class="danger small trash" data-occ-del="${esc(a.id)}|${esc(o.id)}" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência registrada ainda.</div>';
+  box.innerHTML=list.length?list.map(({activity:a,occurrence:o},i)=>`<div class="item"><b>${esc(o.number?`Ocorrência Nº ${o.number}`:`Ocorrência ${i+1}`)}</b><div class="meta">${esc([fmtDate(a.date),a.type,o.coded?`Codificada: ${o.coded}`:'',o.address?`Endereço: ${o.address}`:'',o.contacts?`Contatos: ${o.contacts.replace(/\n+/g,'; ')}`:'',closingText(o)?`Encerramento: ${closingText(o)}`:'',o.history?`Histórico: ${o.history}`:''].filter(Boolean).join(' · '))}</div><div class="actions"><button type="button" class="secondary small" data-occ-open="${esc(a.id)}|${esc(o.id)}">Edt</button><button type="button" class="danger small trash" data-occ-del="${esc(a.id)}|${esc(o.id)}" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button></div></div>`).join(''):'<div class="empty">Nenhuma ocorrência registrada ainda.</div>';
   box.querySelectorAll('[data-occ-open]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occOpen.split('|');const a=load().find(x=>x.id===aid);openOccurrence(a?.occurrences?.find(o=>o.id===oid),aid)});
   box.querySelectorAll('[data-occ-del]').forEach(b=>b.onclick=()=>{const [aid,oid]=b.dataset.occDel.split('|');deleteOccurrence(oid,aid)});
 }
@@ -665,12 +685,12 @@ async function persistActivity(a){
   return true;
 }
 function openOccurrence(o,activityId=''){
-  o=o||{id:'',number:'',address:'',contacts:'',coded:'',closingTime:'',closingNote:''};
+  o=o||{id:'',number:'',address:'',contacts:'',coded:'',closingTime:'',closingNote:'',history:''};
   editingOccurrenceId=o.id||'';occurrenceActivityId=activityId||'';
   $('occurrence-title').textContent=o.id?'Editar ocorrência':'Nova ocorrência';
   $('o-id').value=o.id||'';$('o-number').value=o.number||'';$('o-address').value=o.address||'';
   $('o-contacts').value=o.contacts||'';$('o-coded').value=o.coded||'';
-  $('o-closing').value=closingText(o);
+  $('o-closing').value=closingText(o);$('o-history').value=o.history||'';
   $('delete-occurrence').classList.toggle('hidden',!o.id);$('location-occurrence-status').textContent='';
   show('occurrence');
 }
@@ -679,7 +699,7 @@ function collectOccurrence(){
     id:$('o-id').value||uid(),
     number:$('o-number').value.trim(),address:$('o-address').value.trim(),
     contacts:$('o-contacts').value.trim(),coded:$('o-coded').value.trim(),
-    closing:$('o-closing').value.trim(),closingTime:'',closingNote:''
+    closing:$('o-closing').value.trim(),closingTime:'',closingNote:'',history:$('o-history').value.trim()
   };
 }
 async function deleteOccurrence(id,activityId){
@@ -700,7 +720,7 @@ $('btn-new-occurrence').onclick=()=>{const target=sorted(load()).find(a=>a.date=
 $('cancel-occurrence').onclick=()=>show('home');
 $('save-occurrence').onclick=async()=>{
   const o=collectOccurrence();
-  if(![o.number,o.address,o.contacts,o.coded,o.closing].some(Boolean)){toast('Preencha pelo menos um campo da ocorrência.');return}
+  if(![o.number,o.address,o.contacts,o.coded,o.closing,o.history].some(Boolean)){toast('Preencha pelo menos um campo da ocorrência.');return}
   const all=load();
   let a=all.find(x=>x.id===occurrenceActivityId);
   if(!a){
@@ -815,7 +835,7 @@ function openForm(a){
   $('f-neighborhoods').value=a.neighborhoods||'';$('f-pe').value=a.pe||'';$('f-notes').value=a.notes||'';$('location-pe-status').textContent='';
   $('people').innerHTML='';(a.people||[]).forEach(p=>$('people').appendChild(personBlock(p)));
   $('vehicles').innerHTML='';(a.vehicles||[]).forEach(v=>$('vehicles').appendChild(vehicleBlock(v)));
-  draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closing:closingText(o),closingTime:'',closingNote:''}));
+  draftOccurrences=(a.occurrences||[]).map(o=>({id:o.id||uid(),number:o.number||'',address:o.address||'',contacts:o.contacts||'',coded:o.coded||'',closing:closingText(o),closingTime:'',closingNote:'',history:o.history||''}));
   $('delete-current').classList.toggle('hidden',!a.id);
   show('form');
 }

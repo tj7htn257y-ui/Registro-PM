@@ -59,7 +59,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 </style>
 </head>
 <body>
-<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.29</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
+<header><div class="headrow"><div class="headtext"><h1>Registro PM</h1><div class="sub" id="header-sub">Registro pessoal de serviço · v1.30</div></div><button id="btn-sair" class="hidden" type="button">Sair</button></div></header>
 <main class="wrap">
 <section id="view-auth" class="hidden">
 <h2>Entrar</h2>
@@ -150,7 +150,8 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 
 <section id="view-history" class="hidden">
 <h2>Histórico</h2>
-<label>Buscar</label><input id="search" placeholder="Texto, data, tipo ou município">
+<label>Pesquisar ocorrência pelo número</label><input id="occurrence-search" placeholder="Digite o número da ocorrência" inputmode="numeric"><button class="secondary" id="btn-occurrence-search" type="button">Pesquisar ocorrência</button><div id="occurrence-search-results"></div>
+<label>Buscar</label><input id="search" placeholder="Texto, data, tipo, município ou número da ocorrência">
 <div class="history-hint">Uma linha por dia/serviço. Toque em Ver dados para ver fiscalização, abordados, veículos e ocorrências.</div><div id="history-detail"></div>
 <div id="history"></div>
 </section>
@@ -178,7 +179,8 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Codificada</label><input id="o-coded" placeholder="Código ou natureza da ocorrência">
 <label>Endereço</label><input id="o-address" placeholder="Rua, número, bairro"><button class="secondary locbtn" id="btn-location-occurrence" type="button">📍 Usar minha localização</button><div class="locstatus" id="location-occurrence-status" role="status"></div>
 <label>Contatos</label><textarea id="o-contacts" placeholder="Nome e telefone, um por linha"></textarea>
-<label>Encerramento</label><input id="o-closing" placeholder="Ex.: 22:15 ou texto livre do encerramento"><button class="secondary" id="btn-sinesp-occurrence" type="button">🔎 Consultar placa no SINESP Cidadão</button><div class="locstatus">Abre o aplicativo oficial SINESP Cidadão para consultar a placa em Veículos.</div>
+<label>Encerramento</label><input id="o-closing" placeholder="Ex.: 22:15 ou texto livre do encerramento">
+<label>Histórico da ocorrência</label><textarea id="o-history" placeholder="Resumo do que aconteceu, o que você fez e qual foi a resolução da ocorrência"></textarea><button class="secondary" id="btn-sinesp-occurrence" type="button">🔎 Consultar placa no SINESP Cidadão</button><div class="locstatus">Abre o aplicativo oficial SINESP Cidadão para consultar a placa em Veículos.</div>
 <button class="ok" id="save-occurrence" type="button">Salvar ocorrência</button>
 <button class="danger trash hidden" id="delete-occurrence" type="button" aria-label="Excluir ocorrência" title="Excluir ocorrência">🗑️</button>
 <button class="secondary" id="cancel-occurrence" type="button">Voltar sem salvar</button>
@@ -197,7 +199,7 @@ nav button{margin:0;min-width:0;width:100%;background:#132c4d;padding:12px 1px;f
 <label>Importar backup</label><input type="file" id="import-file" accept="application/json,.json">
 <button class="secondary" id="import">Importar backup selecionado</button>
 <h2>Sobre</h2>
-<div class="notice">Registro PM v1.29. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
+<div class="notice">Registro PM v1.30. Registro pessoal com login e sincronização na conta do usuário. Não é aplicativo oficial da Polícia Militar. Exclusão completa da conta ainda é pendência documentada; sair da conta não apaga os registros da nuvem.</div>
 </section>
 </main>
 <section id="print-report" aria-hidden="true"></section>
