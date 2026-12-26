@@ -1,0 +1,41 @@
+REGISTRO PM — PLAY STORE, ASSINATURA E PROPAGANDA
+
+Nome sugerido: Registro PM — Serviço e Fiscalização
+Nome curto: Registro PM
+Categoria: Produtividade
+Preços sugeridos, confirmar antes de publicar:
+- Teste grátis: 7 dias
+- Mensal: R$ 9,90/mês
+- Trimestral: R$ 24,90 a cada 3 meses
+- Anual: R$ 79,90/ano
+Produtos no Play Console: registro_pm_mensal, registro_pm_trimestral, registro_pm_anual
+Cada produto com oferta de teste grátis de 7 dias para novos assinantes.
+
+Bloqueio/liberação automática:
+- Dentro do aplicativo Android da Play Store, o app consulta as compras do Google Play Billing ao abrir.
+- Assinatura ativa ou teste válido: libera automaticamente.
+- Teste vencido e sem assinatura: bloqueia o uso e abre a tela de planos, sem apagar registros.
+- Pagou ou restaurou compra: libera automaticamente.
+- Fora da Play Store, no link atual, ninguém é bloqueado.
+
+Descrição curta:
+Registre serviço, fiscalização, abordados, veículos e ocorrências, com histórico e PDF do dia.
+
+Palavras de busca para aparecer na Play Store:
+registro PM, registro policial, serviço policial, fiscalização, abordados, veículos abordados,
+ocorrência, histórico de serviço, DEJEM, atividade delegada, ponto de estacionamento, PE,
+resumo do dia, PDF de serviço, policial militar, patrulhamento, viatura, POP.
+Não usar nome, brasão ou promessa de aplicativo oficial da Polícia Militar.
+
+Propaganda que funciona para este público:
+1. Vídeo curto de 30-45 segundos mostrando: abrir serviço, adicionar abordado/veículo, gerar PDF do dia.
+2. Grupos de WhatsApp/Telegram de policiais, com permissão do administrador, texto curto e link da Play Store.
+3. Instagram/Reels e TikTok com dor real: "chegou audiência anos depois e você não lembra da ocorrência?"
+4. Indicação dentro do app: botão compartilhar com um colega depois de gerar o primeiro PDF.
+5. Teste fechado com 12 policiais por 14 dias, pedir avaliação honesta e corrigir antes de abrir.
+6. Capturas da loja com dados fictícios: Resumo do dia, Fiscalização, Histórico e PDF.
+7. Responder avaliações rápido e atualizar a ficha com as palavras que os usuários pesquisarem.
+
+Aviso obrigatório na ficha:
+Aplicativo pessoal de registro. Não é aplicativo oficial da Polícia Militar.
+Os dados inseridos são de responsabilidade do usuário.

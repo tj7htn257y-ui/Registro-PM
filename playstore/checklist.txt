@@ -1,0 +1,20 @@
+CHECKLIST PLAY STORE — REGISTRO PM
+Pronto no aplicativo:
+[x] Login e sincronização por conta
+[x] Privacidade e exclusão de conta
+[x] Botões mensal, trimestral e anual
+[x] Teste grátis de 7 dias desenhado
+[x] Bloqueio/liberação automática pela compra da Play Store
+[x] Ficha, palavras de busca e propaganda preparadas
+
+Só quando Wandre decidir publicar:
+[ ] Conta de desenvolvedor Google Play e perfil de pagamentos
+[ ] Confirmar preços finais
+[ ] Criar os 3 produtos de assinatura com teste de 7 dias
+[ ] Gerar pacote Android assinado (.aab) com Play Billing
+[ ] Assetlinks no domínio para o pacote abrir o site sem barra do navegador
+[ ] Ícone 512, imagem de destaque e capturas com dados fictícios
+[ ] Formulários de segurança de dados, classificação e público
+[ ] Teste fechado 12 pessoas por 14 dias
+[ ] Revisão do Google e publicação
+Nada foi publicado nem pago.

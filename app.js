@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION='1.40';
+const VERSION='1.41';
 const APP_URL='https://tj7htn257y-ui.github.io/Registro-PM/';
 const LOCAL_KEY='registro-pm-v1-atividades';
 const SESSION_KEY='registro-pm-v1-sessao';
@@ -1299,7 +1299,22 @@ if('serviceWorker' in navigator){
     .then(reg=>{reg.update().catch(()=>{})})
     .catch(()=>{});
 }
-init();
+
+// Assinatura Play Store: produtos criados no Play Console.
+// No pacote Android (TWA), a Digital Goods API + Payment Request abre
+// o Google Play Billing. Fora da Play Store, os botões ficam prontos e
+// nenhum usuário atual é bloqueado.
+const PLANOS_ASSINATURA={mensal:'registro_pm_mensal',trimestral:'registro_pm_trimestral',anual:'registro_pm_anual'};
+const ASSINATURA_KEY='registro-pm-assinatura-v1';
+async function servicoPlayBilling(){try{if(!window.getDigitalGoodsService)return null;return await window.getDigitalGoodsService('https://play.google.com/billing')}catch(e){return null}}
+function salvarEstadoAssinatura(estado){localStorage.setItem(ASSINATURA_KEY,JSON.stringify({...estado,verificadoEm:Date.now()}));atualizarUiAssinatura()}
+function estadoAssinatura(){try{return JSON.parse(localStorage.getItem(ASSINATURA_KEY)||'null')}catch(e){return null}}
+function atualizarUiAssinatura(){const el=document.getElementById('assinatura-status');if(!el)return;const e=estadoAssinatura();if(e?.ativa)el.textContent='✅ Assinatura ativa'+(e.plano?' ('+e.plano+')':'')+'. Liberação automática confirmada.';else if(e?.testeAte&&e.testeAte>Date.now())el.textContent='🎁 Teste grátis ativo até '+new Date(e.testeAte).toLocaleDateString('pt-BR')+'. Depois escolha um plano para continuar.';else if(e?.bloqueada)el.textContent='🔒 Teste/assinatura vencidos. Escolha um plano para liberar automaticamente. Seus registros continuam guardados.'}
+async function verificarAssinatura(){const servico=await servicoPlayBilling();if(!servico){atualizarUiAssinatura();return{ativa:false,playStore:false}}try{const compras=await servico.listPurchases();const ativa=compras.find(c=>Object.values(PLANOS_ASSINATURA).includes(c.itemId));if(ativa){salvarEstadoAssinatura({ativa:true,plano:ativa.itemId,bloqueada:false});return{ativa:true,playStore:true}}const atual=estadoAssinatura();const testeAte=atual?.testeAte||(Date.now()+7*24*60*60*1000);const emTeste=testeAte>Date.now();salvarEstadoAssinatura({ativa:false,testeAte,bloqueada:!emTeste});if(!emTeste)show('backup');return{ativa:emTeste,playStore:true}}catch(e){atualizarUiAssinatura();return{ativa:false,playStore:true}}}
+async function assinarPlano(plano){const servico=await servicoPlayBilling();if(!servico){toast('Planos prontos. O pagamento abre dentro do aplicativo baixado na Google Play.');return}try{const detalhes=await servico.getDetails([PLANOS_ASSINATURA[plano]]);const oferta=detalhes[0]?.offers?.[0];const pedido=new PaymentRequest([{supportedMethods:'https://play.google.com/billing',data:{sku:PLANOS_ASSINATURA[plano],offerToken:oferta?.offerToken}}],{total:{label:'Registro PM Premium',amount:{currency:'BRL',value:'0'}}});const resposta=await pedido.show();await resposta.complete('success');await verificarAssinatura();toast('Assinatura confirmada. Aplicativo liberado.')}catch(e){toast('Pagamento não concluído. Nada foi cobrado por aqui.')}}
+async function restaurarAssinatura(){const r=await verificarAssinatura();toast(r.ativa?'Compra encontrada. Aplicativo liberado.':'Nenhuma assinatura ativa encontrada nesta conta Google.')}
+
+init();verificarAssinatura();
 
 // SINESP Cidadão: a consulta oficial de placa é pelo aplicativo móvel
 // (página do serviço no gov.br). Não há site oficial de consulta nem
