@@ -5,9 +5,9 @@ Nome curto: Registro PM
 Categoria: Produtividade
 Preços sugeridos, confirmar antes de publicar:
 - Teste grátis: 7 dias
-- Mensal: R$ 9,90/mês
-- Trimestral: R$ 24,90 a cada 3 meses
-- Anual: R$ 79,90/ano
+- Mensal: R$ 14,90/mês
+- Trimestral: R$ 34,90 a cada 3 meses
+- Anual: R$ 100,00/ano
 Produtos no Play Console: registro_pm_mensal, registro_pm_trimestral, registro_pm_anual
 Cada produto com oferta de teste grátis de 7 dias para novos assinantes.
 
